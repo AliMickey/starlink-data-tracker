@@ -83,7 +83,9 @@ def login():
         password = request.form['password']
         db = get_db()   
         user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-        if user is None or not check_password_hash(user['password'], password):
+        if not turnstileVerify(request.form.get('cf-turnstile-response')):
+            error = "Invalid captcha. Please try again"
+        elif user is None or not check_password_hash(user['password'], password):
             error = "Incorrect email address or password. Please try again."
         
         if error:

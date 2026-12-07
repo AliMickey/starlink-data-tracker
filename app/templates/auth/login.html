@@ -20,6 +20,7 @@
         <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
         <p>Forgot your password? <a href="{{ url_for('auth.forgotPassword') }}">Reset</a></p>
       </div>
+      {% include 'builders/turnstile.html' %}
       <div class="mb-3">
         <button type="submit" class="btn btn-primary">Log in</button>
       </div>

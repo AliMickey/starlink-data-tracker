@@ -2,10 +2,6 @@
 
 {% block title %}Register{% endblock %}
 
-{% block scriptsHead %}
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-{% endblock %}
-
 {% block content %}
   <div class="col-md-4">
     <h1 class="fs-2 fw-normal mb-3">Register</h1>
@@ -32,9 +28,7 @@
         <input class="form-control" type="password" id="passwordRepeat" name="passwordRepeat" placeholder="Password Repeat" autocomplete="new-password" minlength="8" required>
         <label for="passwordRepeat">Repeat Password</label>
       </div>
-      <div class="row mb-3">
-        <div class="cf-turnstile" data-sitekey="{{ config.get('TURNSTILE_SITE_KEY', '') }}"></div>
-      </div>
+      {% include 'builders/turnstile.html' %}
       <div class="row mb-3">
         <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log In</a></p>
       </div>

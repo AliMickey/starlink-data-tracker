@@ -7,6 +7,7 @@ import re, datetime
 # App imports
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
+from app.functions.security import turnstileVerify
 
 bp = Blueprint('firmware', __name__, url_prefix='/firmware')
 
@@ -31,7 +32,9 @@ def list(listType):
             redditThread = request.form['redditThread']
             versionID = request.form['id']
             p = re.compile("https://www.reddit.com/r/Starlink|https://reddit.com/r/Starlink")
-            if re.search(p, redditThread):
+            if not turnstileVerify(request.form.get('cf-turnstile-response')):
+                flash("Invalid captcha. Please try again", "warning")
+            elif re.search(p, redditThread):
                 db.execute('UPDATE firmware SET reddit_thread = ? WHERE id = ?', (redditThread, versionID))
                 db.commit()
                 flash("Reddit Thread updated successfully", "success")
@@ -100,7 +103,9 @@ def add():
         redditThread = request.form['redditThread']
 
         # Validation checks
-        if listType in listDetails:
+        if not turnstileVerify(request.form.get('cf-turnstile-response')):
+            error = "Invalid captcha. Please try again"
+        elif listType in listDetails:
             dbCheck = db.execute('SELECT EXISTS (SELECT 1 FROM firmware WHERE type = ? AND version_info = ? LIMIT 1)', (listType, version)).fetchone()[0]
             listRegex = re.compile(listDetails[listType])
             if dbCheck == 1:

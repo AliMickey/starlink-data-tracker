@@ -10,7 +10,7 @@
   <div class="col-md-4">
     <h1 class="fs-2 fw-normal mb-3">Add Speedtest Result</h1>
     <p class="fs-6">You can run a speedtest at <a href="https://speedtest.net" target="_blank" rel="noopener noreferrer">speedtest.net</a></p>
-    <p class="fs-6">Please do NOT cherry pick your results. Ensure to add any/all results to reduce bias. You may submit multiple results by separating them with a comma.</p>
+    <p class="fs-6">Please do NOT cherry pick your results. Ensure to add any/all results to reduce bias. You may submit up to 5 results at a time by separating them with a comma.</p>
     <br>
     <form method="POST" id="addSpeedTestForm">
       <div class="form-floating mb-3">
@@ -18,6 +18,7 @@
         <label for="urls">URL</label>
       </div>
       <input type="text" id="source" name="source" value="website-official" hidden>
+      {% include 'builders/turnstile.html' %}
       <div class="mb-3">
         <button type="submit" class="btn btn-primary" name="btn" value="addSpeedtest">Submit</button>
       </div>

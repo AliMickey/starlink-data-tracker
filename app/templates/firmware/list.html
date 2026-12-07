@@ -71,7 +71,8 @@
               <input type="hidden" name="id" id="addRedditThreadId" value="">
               <label class="form-label" for="redditThread">Reddit thread URL</label>
               <input class="form-control" type="url" id="redditThread" name="redditThread" placeholder="https://www.reddit.com/r/Starlink/comments/..." required>
-              <div class="form-text">Only threads from r/Starlink are accepted.</div>
+              <div class="form-text mb-3">Only threads from r/Starlink are accepted.</div>
+              {% include 'builders/turnstile.html' %}
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

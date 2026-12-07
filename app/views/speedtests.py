@@ -2,11 +2,11 @@ from flask import (
     Blueprint, current_app, render_template, request, flash, redirect, url_for, g
 )
 import re, requests, json, pycountry, pytz, datetime, statistics
-from time import sleep
 
 # App imports
 from app.functions.wrappers import exception_handler
 from app.functions.db import get_db
+from app.functions.security import turnstileVerify
 
 bp = Blueprint('speedtest', __name__, url_prefix='/speedtests')
 
@@ -314,14 +314,15 @@ def add():
             else: # Either website form or external POST (source is classified as website as external POST without an API key is rare)
                 userId = None
                 source = "website-official"
-        
+            if not turnstileVerify(request.form.get('cf-turnstile-response')):
+                error = "Invalid captcha. Please try again"
+
         # Find all valid speedtest result and split into array
         urlPattern = re.compile(r'https:\/\/www\.speedtest\.net\/(?:result|i|my-result|[a-z])\/(?:[a-z]\/)?[0-9a-zA-Z\-]+(?:\.png)?')
-        urls = urlPattern.findall(urls)
-
-        sleepTime = 0
+        urls = urlPattern.findall(urls) if error is None else []
         if len(urls) > 5:
-            sleepTime = 2
+            error = "You can submit up to 5 results at a time."
+            urls = []
 
         for url in urls:
             # Convert into clean url
@@ -379,8 +380,6 @@ def add():
                     error = "Speedtest result could not be found. Ensure the URL is correct."
             else:
                 error = "Speedtest result already exists."
-
-            sleep(sleepTime) # Sleep to not get rate limited
 
         if error is None:
             if source == "website-official":

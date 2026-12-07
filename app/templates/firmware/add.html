@@ -30,6 +30,7 @@
         <input type="url" class="form-control" id="redditThread" name="redditThread" maxlength="500" placeholder="https://reddit.com/r/starlink/">
         <label for="redditThread">Reddit Thread</label>
       </div>
+      {% include 'builders/turnstile.html' %}
       <div class="mb-3">
         <button type="submit" class="btn btn-primary" name="btn" value="addVersion">Submit</button>
       </div>
