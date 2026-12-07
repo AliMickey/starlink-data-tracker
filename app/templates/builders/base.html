@@ -27,8 +27,8 @@
         <div class="container-fluid">
             <div class="row">
                 <nav class="navbar navbar-expand-md px-3" aria-label="Main">
-                    <a class="navbar-brand" href="{{ url_for('main.index') }}">
-                        <img src="{{ url_for('static', filename='img/logos/starlink-data-tracker.png') }}" alt="Starlink Data Tracker home" width="40" height="37">
+                    <a class="navbar-brand" href="{{ url_for('main.index') }}" aria-label="Starlink Data Tracker home">
+                        {% include 'builders/logo.svg' %}
                     </a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
