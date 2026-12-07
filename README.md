@@ -28,6 +28,15 @@ Schema changes live in `app/migrations/` as numbered SQL files. To change the sc
 
 Migration files must not contain `BEGIN`, `COMMIT` or `ROLLBACK`. On a new machine, `migrate-db` creates the database from scratch.
 
+## Deploying
+The code is built into the image. Only `instance/` (config, database, backups) and the Discord bot's `.env` are mounted from the host. To deploy, pull and rebuild:
+
+```
+*/15 * * * * cd /home/user1/apps/starlink-data-tracker && git pull -q && docker compose up -d --build && docker image prune -f
+```
+
+When nothing has changed, the build is fully cached and the running container is left alone. The container backs up the database to `instance/backups/` every night, and deletes backups older than 14 days.
+
 ## Technologies Used
 [Flask](https://flask.palletsprojects.com),
 [Bootstrap](https://getbootstrap.com),

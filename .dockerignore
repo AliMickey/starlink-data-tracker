@@ -1,0 +1,8 @@
+.git
+instance/
+discord-bot/.env
+**/__pycache__
+*.pyc
+venv/
+.vscode/
+.claude/

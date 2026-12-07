@@ -3,10 +3,8 @@ venv/
 *.pyc
 __pycache__/
 
-instance/config.py
-instance/starlink.db
-instance/backups/
-starlink/static/other/databaseBackup.sql
+instance/*
+!instance/config.py.example
 
 .pytest_cache/
 .coverage

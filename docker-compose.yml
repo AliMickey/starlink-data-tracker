@@ -8,7 +8,8 @@ services:
     expose:
       - 80
     volumes:
-      - ./:/app
+      - ./instance:/app/instance
+      - ./discord-bot/.env:/app/discord-bot/.env:ro
     labels:
       - traefik.enable=true
       - traefik.http.routers.starlink-track.rule=Host(`starlinktrack.com`)
