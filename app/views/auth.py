@@ -1,13 +1,14 @@
 from flask import (
-    Blueprint, current_app, g, redirect, render_template, request, session, url_for, flash
+    Blueprint, g, redirect, render_template, request, session, url_for, flash
 )
 from werkzeug.security import check_password_hash, generate_password_hash
-import functools, re, uuid, requests, pytz, datetime
+import functools, re, uuid, pytz, datetime
 
 # App imports
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.notifications import sendEmail
+from app.functions.security import turnstileVerify
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -31,7 +32,7 @@ def register():
         username = request.form['username']
         password = request.form['password']
         passwordRepeat = request.form['passwordRepeat']
-        captcha = request.form['h-captcha-response']
+        captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
         userEmailCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE email = ? LIMIT 1)', (email,)).fetchone()[0]
@@ -39,11 +40,9 @@ def register():
         emailRegex = '''(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])'''
         
         # Captcha verification
-        hcaptchaResponse = hCaptchaVerify(captcha)
-        
-        if not hcaptchaResponse['success']:
-            error = "Invalid captcha. Please try again"     
-        elif not email: 
+        if not turnstileVerify(captcha):
+            error = "Invalid captcha. Please try again"
+        elif not email:
             error = "Email address is required"
         elif not re.search(emailRegex, email):
             error = "Email address is not valid"
@@ -175,14 +174,12 @@ def forgotPassword():
 
     if request.method == 'POST':
         email = request.form['email']
-        captcha = request.form['h-captcha-response']
+        captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
         # Captcha verification
-        hcaptchaResponse = hCaptchaVerify(captcha)
-
-        if not hcaptchaResponse['success']:
-            error = "Invalid captcha. Please try again"    
+        if not turnstileVerify(captcha):
+            error = "Invalid captcha. Please try again"
 
         if error is None:
             # Get user id for email if exists
@@ -284,10 +281,4 @@ def checkAccountActivationKeyValidity(userId):
     print(activationStatus)
     if activationStatus:
         return True
-    return False 
-
-# Function to verify captcha
-@exception_handler
-def hCaptchaVerify(captcha):
-    hcaptchaSecret = current_app.config['HCAPTCHA_KEY']
-    return requests.post(url = "https://hcaptcha.com/siteverify", data = {'secret': hcaptchaSecret, 'response': captcha}).json()
+    return False

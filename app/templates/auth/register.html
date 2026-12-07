@@ -3,7 +3,7 @@
 {% block title %}Register{% endblock %}
 
 {% block scriptsHead %}
-  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 {% endblock %}
 
 {% block content %}
@@ -33,7 +33,7 @@
         <label for="passwordRepeat">Repeat Password</label>
       </div>
       <div class="row mb-3">
-        <div class="h-captcha" data-sitekey="aafc7d0b-a725-4505-b869-151b26246ef2"></div>
+        <div class="cf-turnstile" data-sitekey="{{ config.get('TURNSTILE_SITE_KEY', '') }}"></div>
       </div>
       <div class="row mb-3">
         <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log In</a></p>
