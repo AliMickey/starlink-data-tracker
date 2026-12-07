@@ -20,6 +20,14 @@ An easy way to check your IP address, Point of Presence and region. Complemented
 ## Motivation
 The existing [spreadsheet](https://docs.google.com/spreadsheets/d/1nsdLZ34VVX1qNVlDlAErzLov-fb_ZWgpYAQJWp_W8ic) solution was cumbersome and very messy.
 
+## Database migrations
+Schema changes live in `app/migrations/` as numbered SQL files. To change the schema, add the next file, for example `0002_add_prices.sql`, and never edit one that has already been applied.
+
+- `flask --app app migrate-db` backs up the database to `instance/backups/`, then applies pending migrations. Each file runs in a single transaction, so a failed migration leaves the database unchanged. The container runs this on every start.
+- `flask --app app db-status` lists applied and pending migrations and warns if the database differs from what they define. It never changes anything.
+
+Migration files must not contain `BEGIN`, `COMMIT` or `ROLLBACK`. On a new machine, `migrate-db` creates the database from scratch.
+
 ## Technologies Used
 [Flask](https://flask.palletsprojects.com),
 [Bootstrap](https://getbootstrap.com),

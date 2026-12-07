@@ -2,6 +2,8 @@ import sqlite3, click, os
 from flask import current_app, g
 from flask.cli import with_appcontext
 
+from app.functions import migrations
+
 def get_db():
     if 'db' not in g:
         g.db = sqlite3.connect(
@@ -16,29 +18,16 @@ def close_db(e=None):
     if db is not None:
         db.close()
 
-def init_db(backup=False):
-    db = get_db()
-    schemaName = 'schema.sql'
-    if backup:
-        schemaName = 'databaseBackup.sql'
-    with current_app.open_resource('schema/' + schemaName) as f:
-        db.executescript(f.read().decode('utf8'))
-
-# Clear the existing data and create new tables
-@click.command('init-db')
-@with_appcontext
-def init_db_command():
-    init_db()
-    click.echo('Initialized the database.')
-
-# Commit latest data to database
+# Load the public firmware dump (download it from /database into app/static/other/)
+# into a local database. Run `flask migrate-db` first to create the tables.
 @click.command('import-db')
 @with_appcontext
 def import_db_command():
-    init_db(backup=True)
+    with current_app.open_resource('static/other/databaseBackup.sql') as f:
+        get_db().executescript(f.read().decode('utf8'))
     click.echo('Imported the database.')
-    
+
 def init_app(app):
     app.teardown_appcontext(close_db)
-    app.cli.add_command(init_db_command)
     app.cli.add_command(import_db_command)
+    migrations.init_app(app)

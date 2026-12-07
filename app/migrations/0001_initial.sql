@@ -1,11 +1,7 @@
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS users_password_reset;
-DROP TABLE IF EXISTS users_api_keys;
-DROP TABLE IF EXISTS firmware;
-DROP TABLE IF EXISTS speedtests;
-DROP TABLE IF EXISTS network;
+-- Baseline: the schema the site has run on since 2022.
+-- On an existing database these tables already exist, so this only records the starting point.
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT UNIQUE NOT NULL,
   username TEXT UNIQUE,
@@ -17,7 +13,7 @@ CREATE TABLE users (
   discord_id TEXT
 );
 
-CREATE TABLE users_password_reset (
+CREATE TABLE IF NOT EXISTS users_password_reset (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   reset_key TEXT UNIQUE NOT NULL,
   date_time TEXT NOT NULL,
@@ -26,7 +22,7 @@ CREATE TABLE users_password_reset (
   FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-CREATE TABLE users_api_keys (
+CREATE TABLE IF NOT EXISTS users_api_keys (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   key TEXT UNIQUE NOT NULL,
   date_time TEXT NOT NULL,
@@ -37,7 +33,7 @@ CREATE TABLE users_api_keys (
   FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-CREATE TABLE firmware (
+CREATE TABLE IF NOT EXISTS firmware (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   date_added TEXT NOT NULL,
   type TEXT NOT NULL,
@@ -45,7 +41,7 @@ CREATE TABLE firmware (
   reddit_thread TEXT
 );
 
-CREATE TABLE speedtests (
+CREATE TABLE IF NOT EXISTS speedtests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   date_added TEXT NOT NULL,
   date_run TEXT NOT NULL,
@@ -61,7 +57,7 @@ CREATE TABLE speedtests (
   FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-CREATE TABLE network (
+CREATE TABLE IF NOT EXISTS network (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ip TEXT NOT NULL,
   protocol_type TEXT NOT NULL,
