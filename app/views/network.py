@@ -8,6 +8,7 @@ from time import time
 # App imports
 from app.functions.wrappers import exception_handler
 from app.functions.db import get_db
+from app.functions.security import getClientIp
 
 bp = Blueprint('network', __name__, url_prefix='/network')
 
@@ -20,7 +21,7 @@ geoip_cache = {
 @bp.route('/')
 @exception_handler
 def index():
-    cloudflareIp = request.headers.get('cf-connecting-ip', "0.0.0.0")
+    cloudflareIp = getClientIp()
 
     geoIp = fetch_geoip_csv()
 
