@@ -1,6 +1,8 @@
 from flask import (
-    Blueprint, render_template, send_file, current_app, make_response, request
+    Blueprint, render_template, Response, current_app, make_response, request
 )
+
+from app.functions.db import get_db
 
 bp = Blueprint('main', __name__)
 
@@ -11,11 +13,9 @@ def index():
 # View to download database schema/data
 @bp.route('/database')
 def database():
-    return send_file(
-        current_app.root_path + "/static/other/databaseBackup.sql",
-        as_attachment=True,
-        max_age=0,
-    )
+    inserts = [line for line in get_db().iterdump(filter='firmware') if line.startswith('INSERT INTO "firmware"')]
+    dump = "\n".join(["BEGIN TRANSACTION;", *inserts, "COMMIT;", ""])
+    return Response(dump, mimetype='application/sql', headers={'Content-Disposition': 'attachment; filename=databaseBackup.sql'})
 
 # View for info page
 @bp.route('/info')

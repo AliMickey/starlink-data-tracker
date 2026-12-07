@@ -1,2 +1,1 @@
-0 * * * * root /app/scripts/backupDB.sh
-# Run database backup script
+30 3 * * * root mkdir -p /app/instance/backups && sqlite3 /app/instance/starlink.db ".backup /app/instance/backups/starlink-$(date +\%F).db" && find /app/instance/backups -name '*.db' -mtime +13 -delete

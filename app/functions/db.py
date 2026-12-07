@@ -18,13 +18,11 @@ def close_db(e=None):
     if db is not None:
         db.close()
 
-# Load the public firmware dump (download it from /database into app/static/other/)
-# into a local database. Run `flask migrate-db` first to create the tables.
 @click.command('import-db')
 @with_appcontext
 def import_db_command():
-    with current_app.open_resource('static/other/databaseBackup.sql') as f:
-        get_db().executescript(f.read().decode('utf8'))
+    with open(os.path.join(current_app.instance_path, 'databaseBackup.sql'), encoding='utf8') as f:
+        get_db().executescript(f.read())
     click.echo('Imported the database.')
 
 def init_app(app):
