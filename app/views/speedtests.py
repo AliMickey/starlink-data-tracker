@@ -323,8 +323,6 @@ def add():
         if len(urls) > 5:
             sleepTime = 2
 
-        countryMethods = set()
-
         for url in urls:
             # Convert into clean url
             if re.search('png', url): # If an image was picked up, get the id and convert to ordinary url
@@ -365,20 +363,10 @@ def add():
                                 match = next((server for server in servers if matcher(server)), None)
                                 if match and match.get('cc'):
                                     country_code = match['cc'].lower()
-                                    countryMethods.add("API")
                                     break
 
-                        # Fall back to city name mapping if the servers could not be found
                         if country_code is None:
-                            city_mapping = json.loads(open(current_app.root_path + '/static/other/city-mapping.json').read())
-                            server_name_split = server_name.split(",")[0].lower()
-
-                            if server_name_split in city_mapping:
-                                country_code = city_mapping[server_name_split]
-                                countryMethods.add("JSON")
-
-                        if country_code is None:
-                            error = f"Could not detect country from {server_name}, contribute changes on [Github](https://github.com/AliMickey/starlink-data-tracker/edit/master/app/static/other/city-mapping.json)."
+                            error = f"Could not detect country from {server_name}."
                         elif int(data['latency']) <= 5 or int(data['download']) >= 600000 or int(data['download']) <= 500 or int(data['upload']) >= 150000 or int(data['upload']) <= 500: # If test results are not within a valid range (<5ms latency, 1-600mbps download, 0.5-50mbps upload) for Starlink (may change in the future)
                             error = "Speedtest contains potentially inaccurate results. Please try again.\nLimits: Latency (> 5ms), Download (600Mbps - 0.5Mbps), Upload(150Mbps - 0.5Mbps)."
                         else: # Add speedtest             
@@ -395,11 +383,10 @@ def add():
             sleep(sleepTime) # Sleep to not get rate limited
 
         if error is None:
-            countryMethodNote = f" (country via {', '.join(sorted(countryMethods))})" if countryMethods else ""
             if source == "website-official":
-                flash(f"Speedtest added successfully.{countryMethodNote}", "success")
+                flash("Speedtest added successfully.", "success")
             else:
-                return f"Speedtest added successfully, thanks!{countryMethodNote}"
+                return "Speedtest added successfully, thanks!"
         else:
             if source == "website-official":
                 flash(error, "warning")
