@@ -15,14 +15,12 @@
 
     {% if blocks %}
       <div class="row row-cols-2 row-cols-md-5 mb-5 g-4">
-        {% for label, value in [('IPv4 blocks', summary['ipv4']), ('IPv6 blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Last seen', summary['lastSeen'] or 'Unknown')] %}
+        {% for label, value in [('IPv4 Blocks', summary['ipv4']), ('IPv6 Blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Last Seen', summary['lastSeen'] or 'Unknown')] %}
           <div class="col">
-            <div class="card h-100">
-              <div class="card-body">
-                <h3 class="card-title fs-5 fw-normal">{{ label }}</h3>
-                <p class="card-text fs-4">{{ value }}</p>
-              </div>
-            </div>
+            <div class="card shadow h-100"><div class="card-body">
+              <div class="small text-body-secondary fw-semibold">{{ label }}</div>
+              <div class="fs-3">{{ value }}</div>
+            </div></div>
           </div>
         {% endfor %}
       </div>

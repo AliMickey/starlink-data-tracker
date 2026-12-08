@@ -46,15 +46,15 @@
             <h3 class="card-title fs-3 fw-bold">{{ metric.capitalize() }} <small class="fs-6 fw-normal text-body-secondary">{{ unit }}</small></h3>
             <div class="d-flex flex-wrap justify-content-around gap-3">
               <div>
-                <div class="small text-body-secondary text-uppercase fw-semibold">Min&nbsp;–&nbsp;Max</div>
+                <div class="small text-body-secondary fw-semibold">Min&nbsp;–&nbsp;Max</div>
                 <div class="fs-5">{{ statDict[metric + '_min'] }}&nbsp;–&nbsp;{{ statDict[metric + '_max'] }}</div>
               </div>
               <div>
-                <div class="small text-body-secondary text-uppercase fw-semibold">Average</div>
+                <div class="small text-body-secondary fw-semibold">Average</div>
                 <div class="fs-5">{{ statDict[metric + '_avg'] }}</div>
               </div>
               <div>
-                <div class="small text-body-secondary text-uppercase fw-semibold">Std Dev</div>
+                <div class="small text-body-secondary fw-semibold">Std Dev</div>
                 <div class="fs-5">{{ statDict[metric + '_sd'] }}</div>
               </div>
             </div>

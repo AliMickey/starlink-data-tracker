@@ -13,13 +13,13 @@
     <h1 class="fs-1 fw-bold mb-3">Starlink Network</h1>
     <div class="card shadow mx-auto mb-5 connection-card">
       <div class="card-body">
-        <h2 class="visually-hidden">Your connection</h2>
-        <div class="small text-body-secondary text-uppercase fw-semibold">IP address</div>
+        <h2 class="visually-hidden">Your Connection</h2>
+        <div class="small text-body-secondary fw-semibold">IP Address</div>
         <div class="connection-ip font-monospace text-break mb-3">{{ userNetwork['ip'] }}</div>
         {% set columns = 3 if userNetwork['pop'] else 2 if userNetwork['isp'] == 'Starlink' else 1 %}
         <div class="row row-cols-1 row-cols-sm-{{ columns }} g-3 border-top pt-1">
           <div class="col">
-            <div class="small text-body-secondary text-uppercase fw-semibold">ISP</div>
+            <div class="small text-body-secondary fw-semibold">ISP</div>
             <div class="fs-5">{{ userNetwork['isp'] }}</div>
           </div>
           {% if userNetwork['isp'] == 'Starlink' %}

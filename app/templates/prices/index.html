@@ -56,7 +56,7 @@
     <div class="row row-cols-1 row-cols-md-3 g-4 mb-4 text-center">
       <div class="col">
         <div class="card shadow h-100"><div class="card-body">
-          <div class="small text-body-secondary text-uppercase fw-semibold">Reports</div>
+          <div class="small text-body-secondary fw-semibold">Reports</div>
           <div class="fs-3">{{ stats['count'] }}</div>
           <div class="small text-body-secondary">
             {% if view %}in {{ stats['areas'] }} {{ 'area' if stats['areas'] == 1 else 'areas' }}{% else %}in {{ stats['countries'] }} {{ 'country' if stats['countries'] == 1 else 'countries' }}{% endif %}
@@ -65,7 +65,7 @@
       </div>
       <div class="col">
         <div class="card shadow h-100"><div class="card-body">
-          <div class="small text-body-secondary text-uppercase fw-semibold">Median price</div>
+          <div class="small text-body-secondary fw-semibold">Median Price</div>
           <div class="fs-3">{% if stats['median'] is not none %}{% if not view %}≈ {% endif %}{{ stats['median']|money(currency, explicit) }}{% else %}N/A{% endif %}</div>
           <div class="small text-body-secondary">per month{% if standard and stats['median'] is not none %}, {{ '%+d'|format(((stats['median'] / standard - 1) * 100)|round|int) }}% vs standard{% endif %}</div>
         </div></div>
@@ -73,11 +73,11 @@
       <div class="col">
         <div class="card shadow h-100"><div class="card-body">
           {% if standard %}
-            <div class="small text-body-secondary text-uppercase fw-semibold">Standard price</div>
+            <div class="small text-body-secondary fw-semibold">Standard Price</div>
             <div class="fs-3">{{ standard|money(currency, explicit) }}</div>
             <div class="small text-body-secondary">per month, list price{% if stats['count'] %}; reported {{ stats['min']|money(currency, explicit) }}&nbsp;–&nbsp;{{ stats['max']|money(currency, explicit) }}{% endif %}</div>
           {% else %}
-            <div class="small text-body-secondary text-uppercase fw-semibold">Range</div>
+            <div class="small text-body-secondary fw-semibold">Range</div>
             <div class="fs-3">{% if stats['median'] is not none %}{% if not view %}≈ {% endif %}{{ stats['min']|money(currency, explicit) }}&nbsp;–&nbsp;{{ stats['max']|money(currency, explicit) }}{% else %}N/A{% endif %}</div>
             <div class="small text-body-secondary">per month</div>
           {% endif %}
