@@ -39,7 +39,7 @@ def main():
             regions[fields[0]] = fields[1]
 
     places = set()
-    for line in zipText(download("dump/cities500.zip"), "cities500.txt").splitlines():
+    for line in zipText(download("dump/cities1000.zip"), "cities1000.txt").splitlines():
         fields = line.split("\t")
         if fields[7] not in PLACE_FEATURES or fields[8] not in countries:
             continue
