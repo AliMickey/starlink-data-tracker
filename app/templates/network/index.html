@@ -4,6 +4,8 @@
 {% set dataType = "network" %}
 
 {% block scriptsHead %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap5.min.css') }}">
+  {% include 'builders/maps-head.html' %}
 {% endblock %}
 
 {% block content %}
@@ -30,7 +32,7 @@
         <div class="card h-100">
           <div class="card-body">
             <h2 class="card-title fs-5 fw-normal">Point of Presence</h2>
-            <p class="card-text fs-4">{{ userNetwork['pop'] }}</p>
+            <p class="card-text fs-4">{{ userNetwork['pop']|popPlace }}</p>
           </div>
         </div>
       </div>
@@ -52,13 +54,182 @@
       </div>
     </div>
 
-    <div class="row mb-5">
-      <h2 class="fs-2 fw-normal"><span style="color: #627BC1;">IPv4</span> / <span style="color: #C77416;">IPv6</span></h2>
-      <p class="fs-5">Global rollout progress</p>
-      <iframe src="{{ url_for('network.mapbox') }}" title="IPv4 and IPv6 global rollout map" loading="lazy" style="width: 100%; border: 0; min-height: 500px; height: 75vh; max-height: 900px;"></iframe>
+    {% if visit %}
+      <div class="alert alert-success mx-auto mb-5" role="status" style="max-width: 48rem;">
+        {% if visit['firstInCountry'] %}
+          You're the first to report {{ visit['protocol'] }} from <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a>. Your block {{ visit['block'] }} is now on the map.
+        {% elif visit['new'] %}
+          Thanks, your {{ visit['protocol'] }} block {{ visit['block'] }} in <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a> is now on the map.
+        {% else %}
+          Your {{ visit['protocol'] }} block {{ visit['block'] }} in <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a> is already on the map, so we've updated when it was last seen.
+        {% endif %}
+        {% if visit['pop'] %}It reaches the internet through the {{ visit['pop']|popCity }} PoP.{% endif %}
+      </div>
+    {% elif userNetwork['isp'] != 'Starlink' %}
+      <p class="text-body-secondary mb-5">This visit isn't from a Starlink connection, so nothing was added to the map. Open this page over Starlink to add your network.</p>
+    {% endif %}
+
+    <div class="mb-5">
+      <h2 class="fs-2 fw-normal">IPv4 and IPv6 rollout</h2>
+      <p class="fs-5">Where visitors on Starlink have reported each kind of address</p>
+      <div id="rolloutFrame" class="map-frame">
+        <div class="btn-group mb-3" role="group" aria-label="What the map shows">
+          <input type="radio" class="btn-check" name="mapView" id="viewProtocol" value="protocol" autocomplete="off" checked>
+          <label class="btn btn-outline-secondary" for="viewProtocol">Protocol</label>
+          <input type="radio" class="btn-check" name="mapView" id="viewRecency" value="recency" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="viewRecency">Latest report</label>
+        </div>
+        <div id="rolloutMap" class="site-map" role="region" aria-label="Map of countries with Starlink address reports. The same data is in the table below."></div>
+        <div id="rolloutLegend" class="map-legend mt-3" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Reports by country</h2>
+      {% if rollout %}
+        <div class="table-responsive">
+          <table id="rolloutTable" class="table table-striped table-bordered">
+            <thead>
+              <tr>
+                <th>Country</th>
+                <th>IPv4 blocks</th>
+                <th>IPv6 blocks</th>
+                <th>PoPs</th>
+                <th>Reports</th>
+                <th>First report</th>
+                <th>Latest report</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for code, report in rollout.items() %}
+                <tr>
+                  <td><a href="{{ url_for('network.countryView', country=code|lower) }}">{{ report['name'] }}</a></td>
+                  <td>{{ report['ipv4'] }}</td>
+                  <td>{{ report['ipv6'] }}</td>
+                  <td data-search="{{ report['popSearch'] }}">{% if report['pops'] %}{{ report['pops'][:3]|join(', ') }}{% if report['pops']|length > 3 %} and {{ report['pops']|length - 3 }} more{% endif %}{% else %}Unknown{% endif %}</td>
+                  <td>{{ report['reports'] }}</td>
+                  <td>{{ report['firstSeen'] or 'Unknown' }}</td>
+                  <td>{{ report['lastSeen'] or 'Unknown' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-center text-body-secondary">No reports yet.</p>
+      {% endif %}
+      <p class="small text-body-secondary">An IPv4 block is an address with its last number removed (a /24). An IPv6 block is the first three groups of an address (a /48). Full addresses are not stored. A report is one block seen on one day, so repeat visits on the same day count once. A PoP (Point of Presence) is where Starlink connects the block to the internet.</p>
     </div>
   </div>
 {% endblock %}
 
 {% block scriptsBody %}
+  <script src="{{ url_for('static', filename='js/dataTables.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dataTables.bootstrap5.min.js') }}"></script>
+  {% include 'builders/maps-scripts.html' %}
+  <script>
+    (function () {
+      const rollout = {{ rollout|tojson }};
+      const countriesUrl = {{ url_for('static', filename='other/countries.json')|tojson }};
+      const countryUrl = {{ url_for('network.countryView', country='xx')|tojson }};
+      const codes = Object.keys(rollout);
+      const reported = ['in', ['get', 'code'], ['literal', codes]];
+      const views = {
+        protocol: {
+          labels: ['IPv6 seen', 'IPv4 only'],
+          colours: ['#f47230', '#257de0'],
+          group: function (report) { return report.ipv6 ? 0 : 1; }
+        },
+        recency: {
+          labels: ['Over a year ago', 'In the last year', 'In the last 30 days'],
+          colours: ['#6aabf1', '#2370cd', '#0e3d7e'],
+          group: function (report) { return { older: 0, year: 1, month: 2 }[report.recency]; }
+        }
+      };
+      let view = 'protocol';
+
+      if (codes.length) {
+        $('#rolloutTable').DataTable({
+          searching: true,
+          ordering: true,
+          order: [6, 'desc'],
+          paging: false,
+          columnDefs: [{ targets: '_all', className: 'dt-center' }]
+        });
+      }
+
+      function fillColour() {
+        const colours = views[view].colours;
+        const expression = ['match', ['get', 'code']];
+        colours.forEach(function (colour, index) {
+          const matching = codes.filter(function (code) { return views[view].group(rollout[code]) === index; });
+          if (matching.length) expression.push(matching, colour);
+        });
+        return expression.length > 2 ? expression.concat(['rgba(0, 0, 0, 0)']) : 'rgba(0, 0, 0, 0)';
+      }
+
+      const renderLegend = siteMaps.legend(document.getElementById('rolloutLegend'),
+        function () { return views[view].labels; }, function () { return views[view].colours; });
+
+      const map = siteMaps.create('rolloutMap', function (palette) {
+        const below = siteMaps.firstLabel(map);
+        siteMaps.countryLabelsOnly(map, palette);
+        map.addSource('countries', { type: 'geojson', data: countriesUrl, promoteId: 'code' });
+        map.addLayer({ id: 'countries-fills', type: 'fill', source: 'countries', filter: reported, paint: { 'fill-color': fillColour() } }, below);
+        map.addLayer({ id: 'countries-borders', type: 'line', source: 'countries', filter: reported, paint: { 'line-color': palette.surface, 'line-width': 1 } }, below);
+        map.addLayer({ id: 'countries-hover', type: 'line', source: 'countries', filter: reported, paint: { 'line-color': palette.text, 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0] } }, below);
+      }, null, { minZoom: 0 });
+      map.addControl(new maplibregl.FullscreenControl({ container: document.getElementById('rolloutFrame') }), 'top-right');
+      siteMaps.hover(map, 'countries-fills', 'countries');
+
+      document.querySelectorAll('input[name="mapView"]').forEach(function (input) {
+        input.addEventListener('change', function () {
+          view = input.value;
+          if (map.getLayer('countries-fills')) map.setPaintProperty('countries-fills', 'fill-color', fillColour());
+          renderLegend();
+        });
+      });
+
+      function line(text, className) {
+        const element = document.createElement('div');
+        if (className) element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      function summary(report) {
+        const box = document.createElement('div');
+        box.className = 'text-start';
+        box.append(
+          line(report.name, 'fw-semibold'),
+          line(report.ipv6 ? 'IPv6 seen' : 'IPv4 only'),
+          line(report.ipv4 + ' IPv4 ' + (report.ipv4 === 1 ? 'block' : 'blocks') + ', ' + report.ipv6 + ' IPv6 ' + (report.ipv6 === 1 ? 'block' : 'blocks')),
+          line('Latest report ' + (report.lastSeen || 'unknown'), 'text-body-secondary')
+        );
+        if (report.pops.length) {
+          box.append(line((report.pops.length === 1 ? 'PoP: ' : 'PoPs: ') + report.pops.slice(0, 5).join(', ') + (report.pops.length > 5 ? ' and ' + (report.pops.length - 5) + ' more' : '')));
+        }
+        box.append(line('Click for details', 'small text-body-secondary mt-1'));
+        return box;
+      }
+
+      const tooltip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '280px' });
+      let tooltipCode = null;
+      map.on('mousemove', 'countries-fills', function (e) {
+        const code = e.features[0].properties.code;
+        if (code !== tooltipCode) {
+          tooltipCode = code;
+          tooltip.setDOMContent(summary(rollout[code]));
+        }
+        tooltip.setLngLat(e.lngLat).addTo(map);
+      });
+      map.on('mouseleave', 'countries-fills', function () {
+        tooltip.remove();
+        tooltipCode = null;
+      });
+      map.on('click', 'countries-fills', function (e) {
+        location.href = countryUrl.replace('/xx/', '/' + e.features[0].properties.code.toLowerCase() + '/');
+      });
+    })();
+  </script>
 {% endblock %}

@@ -1,7 +1,11 @@
-import datetime, hashlib, os, pathlib, re, sqlite3
+import datetime, hashlib, os, pathlib, re, sqlite3, time
 import click
 from flask import current_app
 from flask.cli import with_appcontext
+
+from app.functions.addresses import ipBlock, ipPop
+
+LOOKUP_SECONDS = 120
 
 # Schema changes live in app/migrations as numbered SQL files (0002_add_prices.sql, ...).
 # Each file runs once, in version order, inside a single transaction: it is either
@@ -14,6 +18,22 @@ APP_TABLES = "type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_mi
 
 class MigrationError(Exception):
     pass
+
+
+def limited(function, seconds):
+    deadline = []
+    def call(value):
+        if not deadline:
+            deadline.append(time.monotonic() + seconds)
+        return function(value) if time.monotonic() < deadline[0] else None
+    return call
+
+
+def connect(path, **options):
+    db = sqlite3.connect(path, **options)
+    db.create_function('ip_block', 1, ipBlock, deterministic=True)
+    db.create_function('ip_pop', 1, limited(ipPop, LOOKUP_SECONDS))
+    return db
 
 
 # Read every migration file, in version order
@@ -83,7 +103,7 @@ def migrate(dbPath, backupDir, migrationsDir=MIGRATIONS_DIR, log=print):
     # autocommit=True leaves transactions entirely to us. In Python's default mode,
     # executescript() silently commits an open transaction, which would let a failed
     # migration stay half applied.
-    db = sqlite3.connect(dbPath, timeout=60, autocommit=True)
+    db = connect(dbPath, timeout=60, autocommit=True)
     try:
         done = appliedMigrations(db)
         pending = [m for m in migrations if m['version'] not in done]
@@ -151,7 +171,7 @@ def schemaDifferences(db, migrations):
     applied = appliedMigrations(db)
     versions = set(applied) or ({migrations[0]['version']} if migrations else set())
 
-    expectedDb = sqlite3.connect(':memory:')
+    expectedDb = connect(':memory:')
     for migration in migrations:
         if migration['version'] in versions:
             expectedDb.executescript(migration['sql'])

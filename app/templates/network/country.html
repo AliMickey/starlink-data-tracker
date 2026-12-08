@@ -1,0 +1,122 @@
+{% extends 'builders/base.html' %}
+
+{% block title %}Network - {{ name }}{% endblock %}
+{% set dataType = "network" %}
+
+{% block scriptsHead %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap5.min.css') }}">
+{% endblock %}
+
+{% block content %}
+  <div class="col-11 text-center">
+    <h1 class="fs-1 fw-bold mb-3">Starlink Network</h1>
+    <h2 class="fs-3 fw-normal mb-0">{{ name }}</h2>
+    <p class="fs-5"><a href="{{ url_for('network.index') }}">All countries</a></p>
+
+    {% if blocks %}
+      <div class="row row-cols-2 row-cols-md-5 mb-5 g-4">
+        {% for label, value in [('IPv4 blocks', summary['ipv4']), ('IPv6 blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Latest report', summary['lastSeen'] or 'Unknown')] %}
+          <div class="col">
+            <div class="card h-100">
+              <div class="card-body">
+                <h3 class="card-title fs-5 fw-normal">{{ label }}</h3>
+                <p class="card-text fs-4">{{ value }}</p>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-5">
+        <h2 class="fs-4 fw-normal mb-3">PoPs</h2>
+        {% if pops %}
+          <div class="table-responsive">
+            <table id="popTable" class="table table-striped table-bordered">
+              <thead>
+                <tr>
+                  <th>PoP</th>
+                  <th>IPv4 blocks</th>
+                  <th>IPv6 blocks</th>
+                  <th>Reports</th>
+                  <th>Latest report</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for pop, totals in pops %}
+                  <tr>
+                    <td>{{ pop|popPlace }} <span class="small text-body-secondary">{{ pop }}</span></td>
+                    <td>{{ totals['ipv4'] }}</td>
+                    <td>{{ totals['ipv6'] }}</td>
+                    <td>{{ totals['reports'] }}</td>
+                    <td>{{ totals['lastSeen'] or 'Unknown' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-body-secondary">No PoPs recorded yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="mb-5">
+        <h2 class="fs-4 fw-normal mb-3">Blocks</h2>
+        <div class="table-responsive">
+          <table id="blockTable" class="table table-striped table-bordered">
+            <thead>
+              <tr>
+                <th>Block</th>
+                <th>Protocol</th>
+                <th>PoP</th>
+                <th>Reports</th>
+                <th>First report</th>
+                <th>Latest report</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for block in blocks %}
+                <tr>
+                  <td class="text-nowrap">{{ block['block'] }}</td>
+                  <td>{{ block['protocol'] }}</td>
+                  <td data-search="{{ block['pop'] or '' }} {{ block['pop']|popCity if block['pop'] else '' }}">{{ block['pop']|popCity if block['pop'] else 'Unknown' }}</td>
+                  <td>{{ block['reports'] }}</td>
+                  <td>{{ block['firstSeen'] or 'Unknown' }}</td>
+                  <td>{{ block['lastSeen'] or 'Unknown' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-body-secondary">An IPv4 block is an address with its last number removed (a /24). An IPv6 block is the first three groups of an address (a /48). Full addresses are not stored. A report is one block seen on one day, so repeat visits on the same day count once. A PoP (Point of Presence) is where Starlink connects the block to the internet.</p>
+      </div>
+    {% else %}
+      <p class="text-body-secondary mt-4">No reports from {{ name }} yet. Open the Network page over a Starlink connection in {{ name }} to add the first one.</p>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block scriptsBody %}
+  {% if blocks %}
+    <script src="{{ url_for('static', filename='js/dataTables.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dataTables.bootstrap5.min.js') }}"></script>
+    <script>
+      $('#popTable').DataTable({
+        searching: false,
+        ordering: true,
+        order: [],
+        paging: false,
+        info: false,
+        columnDefs: [{ targets: '_all', className: 'dt-center' }]
+      });
+      $('#blockTable').DataTable({
+        searching: true,
+        ordering: true,
+        order: [5, 'desc'],
+        paging: true,
+        pagingType: 'simple',
+        lengthMenu: [25, 50, 100],
+        columnDefs: [{ targets: '_all', className: 'dt-center' }]
+      });
+    </script>
+  {% endif %}
+{% endblock %}

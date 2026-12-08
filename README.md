@@ -20,7 +20,7 @@ Starlink sets residential prices by address and changes them every few months. U
 Plans, standard prices, tax conventions and currency formats live in `app/functions/catalog.py`. To add a plan, add it to `PLANS`; to add a type of plan that isn't tied to an address (such as Roam), add a category with `fixedLocation: False`. Locations are searched offline using [GeoNames](https://www.geonames.org) (CC BY 4.0); `scripts/build_places.py` rebuilds them.
 
 ### Network
-An easy way to check your IP address, Point of Presence and region. Complemented with a global rollout map of IPv4 & IPv6.
+An easy way to check your IP address, Point of Presence and region. Visits from Starlink connections add the visitor's address block (a /24 for IPv4 or a /48 for IPv6, never the full address) to a community map of where IPv4 and IPv6 have been seen, with the Point of Presence each block uses, when it was first and last seen, and on how many days. PoPs are read from Starlink's reverse DNS (`customer.<code>.isp.starlink.com`), and `app/functions/pops.py` maps codes such as `sydyaus1` to place names; codes not listed there are shown as they are.
 
 ## Motivation
 The existing [spreadsheet](https://docs.google.com/spreadsheets/d/1nsdLZ34VVX1qNVlDlAErzLov-fb_ZWgpYAQJWp_W8ic) solution was cumbersome and very messy.
@@ -31,7 +31,7 @@ Schema changes live in `app/migrations/` as numbered SQL files. To change the sc
 - `flask --app app migrate-db` backs up the database to `instance/backups/`, then applies pending migrations. Each file runs in a single transaction, so a failed migration leaves the database unchanged. The container runs this on every start.
 - `flask --app app db-status` lists applied and pending migrations and warns if the database differs from what they define. It never changes anything.
 
-Migration files must not contain `BEGIN`, `COMMIT` or `ROLLBACK`. On a new machine, `migrate-db` creates the database from scratch.
+Migration files must not contain `BEGIN`, `COMMIT` or `ROLLBACK`. They can call `ip_block(ip)`, which returns the address block an IP belongs to. On a new machine, `migrate-db` creates the database from scratch.
 
 ## Deploying
 The code is built into the image. Only `instance/` (config, database, backups) and the Discord bot's `.env` are mounted from the host. To deploy, pull and rebuild:
@@ -41,6 +41,8 @@ The code is built into the image. Only `instance/` (config, database, backups) a
 ```
 
 When nothing has changed, the build is fully cached and the running container is left alone. The container backs up the database to `instance/backups/` every night, and deletes backups older than 14 days.
+
+Migration 0008 converts the Network page's stored IP addresses into address blocks. While it runs, it looks up the PoP of each block seen in the last 90 days from the most recent address in it (at most two minutes of lookups, so a slow DNS server can't hold up the deploy). Older blocks are left without a PoP because Starlink may have moved them since; they get one the next time someone on them visits.
 
 ## Technologies Used
 [Flask](https://flask.palletsprojects.com),
