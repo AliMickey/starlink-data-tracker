@@ -28,9 +28,11 @@
 
               <div class="form-floating mb-3">
                 <select class="form-select" id="timezone" name="timezone">
-                  <option value="{{ userDetails['time_zone'] }}">{{ userDetails['time_zone'] }}</option>
+                  {% if currentTimezone not in timezones %}
+                    <option value="{{ currentTimezone }}" selected>{{ currentTimezone }}</option>
+                  {% endif %}
                   {% for timezone in timezones %}
-                    <option value="{{ timezone }}">{{ timezone }}</option>
+                    <option value="{{ timezone }}" {% if timezone == currentTimezone %}selected{% endif %}>{{ timezone }}</option>
                   {% endfor %}
                 </select>
                 <label for="timezone">Time Zone</label>

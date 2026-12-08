@@ -157,7 +157,8 @@ def account():
             flash(error, "warning")
         return redirect(url_for('auth.account'))
 
-    return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones)
+    currentTimezone = userDetails['time_zone'] if userDetails['time_zone'] in pytz.all_timezones_set else 'UTC'
+    return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones, currentTimezone=currentTimezone)
 
 # View to request a new password link
 @bp.route('/forgot-password', methods=('GET', 'POST'))
