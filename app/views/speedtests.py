@@ -68,14 +68,13 @@ def index(region):
         timezone = 'UTC'
     filters = {'period': period, 'timezone': timezone}
 
-    countries = "'" + "','".join(list(map(str, countries))) + "'"
     listDb = db.execute(f'''
             SELECT id, url, datetime(date_run), country, latency, download, upload
             FROM speedtests
-            WHERE country in ({countries})
+            WHERE country in ({placeholders(countries)})
             ORDER BY date_run
             DESC LIMIT 10
-            ''').fetchall()
+            ''', countries).fetchall()
     
     for row in listDb:
         id, url, date_run, country, latency, download, upload = row
@@ -176,7 +175,7 @@ def getUserResults(userId):
         id, url, date_run, country, latency, download, upload = row
         listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
 
-    statDict = dict(db.execute(f'''SELECT count(id) as count,
+    statDict = dict(db.execute('''SELECT count(id) as count,
         round(avg(latency), 0) as latency_avg,
         round(min(latency), 0) as latency_min,
         round(max(latency), 0) as latency_max,
@@ -373,6 +372,9 @@ def add():
 
     return render_template('speedtest/add.html')
 
+def placeholders(values):
+    return ','.join('?' for _ in values)
+
 @exception_handler
 def getStats(countries, periodStart, periodEnd, strftimeCode, aggregateRange):
     db = get_db()
@@ -393,8 +395,8 @@ def getStats(countries, periodStart, periodEnd, strftimeCode, aggregateRange):
         round(max(upload) / 1000, 0) as upload_max,
         group_concat(upload / 1000, ",") as upload_sd
         FROM speedtests WHERE date_run BETWEEN ? AND ?
-        AND country in ({countries})
-    ''', (periodStart, periodEnd)).fetchone())
+        AND country in ({placeholders(countries)})
+    ''', (periodStart, periodEnd, *countries)).fetchone())
     
     if current["count"] == 0:
         current = {x: "N/A" for x in current}
@@ -417,9 +419,9 @@ def getStats(countries, periodStart, periodEnd, strftimeCode, aggregateRange):
             round(avg(latency), 0) as latency_avg,
             round(avg(download) / 1000, 2) as download_avg,
             round(avg(upload) / 1000, 2) as upload_avg
-            FROM speedtests WHERE strftime("{strftimeCode}", date_run) = ?
-            AND country in ({countries})
-        ''', (rangeItem,)).fetchone()
+            FROM speedtests WHERE strftime(?, date_run) = ?
+            AND country in ({placeholders(countries)})
+        ''', (strftimeCode, rangeItem, *countries)).fetchone()
         aggregate[rangeItem] = dict(tempData)
 
     return current, aggregate
