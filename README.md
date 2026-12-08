@@ -45,4 +45,7 @@ When nothing has changed, the build is fully cached and the running container is
 ## Technologies Used
 [Flask](https://flask.palletsprojects.com),
 [Bootstrap](https://getbootstrap.com),
-[Docker](https://www.docker.com)
+[Docker](https://www.docker.com),
+[MapLibre](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) tiles
+
+Country shapes on the maps come from [Natural Earth](https://www.naturalearthdata.com) (public domain); `scripts/build_countries.py` rebuilds them.

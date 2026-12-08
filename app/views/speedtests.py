@@ -10,6 +10,16 @@ from app.functions.security import turnstileVerify
 
 bp = Blueprint('speedtest', __name__, url_prefix='/speedtests')
 
+CONTINENT_COUNTRIES = {
+    'africa': ['DZ', 'AO', 'BJ', 'BW', 'BF', 'BI', 'CM', 'CV', 'CF', 'TD', 'KM', 'CG', 'CD', 'CI', 'DJ', 'EG', 'GQ', 'ER', 'SZ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LS', 'LR', 'LY', 'MG', 'MW', 'ML', 'MR', 'MU', 'MA', 'MZ', 'NA', 'NE', 'NG', 'RW', 'ST', 'SN', 'SC', 'SL', 'SO', 'ZA', 'SS', 'SD', 'TZ', 'TG', 'TN', 'UG', 'EH', 'ZM', 'ZW'],
+    'antarctica': ['AQ'],
+    'asia': ['AF', 'AM', 'AZ', 'BH', 'BD', 'BT', 'BN', 'KH', 'CN', 'CY', 'GE', 'IN', 'ID', 'IR', 'IQ', 'IL', 'JP', 'JO', 'KZ', 'KW', 'KG', 'LA', 'LB', 'MY', 'MV', 'MN', 'MM', 'NP', 'KP', 'OM', 'PK', 'PH', 'QA', 'SA', 'SG', 'KR', 'LK', 'SY', 'TJ', 'TH', 'TL', 'TR', 'TM', 'AE', 'UZ', 'VN', 'YE'],
+    'europe': ['AL', 'AD', 'AM', 'AT', 'AZ', 'BY', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'GE', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'KZ', 'XK', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD', 'MC', 'ME', 'NL', 'MK', 'NO', 'PL', 'PT', 'RO', 'RU', 'SM', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'UA', 'GB', 'VA'],
+    'north_america': ['AG', 'BS', 'BB', 'BZ', 'CA', 'CR', 'CU', 'DM', 'DO', 'SV', 'GD', 'GT', 'HT', 'HN', 'JM', 'MX', 'NI', 'PA', 'KN', 'LC', 'VC', 'TT', 'US'],
+    'oceania': ['AS', 'AU', 'CK', 'FJ', 'PF', 'GU', 'KI', 'MH', 'FM', 'NR', 'NC', 'NZ', 'NU', 'NF', 'MP', 'PW', 'PG', 'WS', 'SB', 'TK', 'TO', 'TV', 'VU', 'WF'],
+    'south_america': ['AR', 'BO', 'BR', 'CL', 'CO', 'EC', 'GY', 'PY', 'PE', 'SR', 'UY', 'VE']
+}
+
 # View to show the index page of speedtest results & stats
 @bp.route('/', methods = ['GET', 'POST'], defaults={'region': 'global'})
 @bp.route('/region/<string:region>', methods = ['GET', 'POST'])
@@ -20,7 +30,6 @@ def index(region):
     region = region.replace(' ', '_').lower()
     listDict = {}
     statDict = {}
-    continents = ['africa', 'antarctica', 'asia', 'europe', 'north_america', 'oceania', 'south_america']
 
     if request.method == 'POST':
         period = request.form['period']
@@ -36,20 +45,11 @@ def index(region):
         timezone = "UTC"
         
     # Continent
-    elif region in continents:
+    elif region in CONTINENT_COUNTRIES:
         regionName = region.replace('_', ' ').title() # Prettify region name
 
-        continent_countries = {
-            'africa': ['DZ', 'AO', 'BJ', 'BW', 'BF', 'BI', 'CM', 'CV', 'CF', 'TD', 'KM', 'CG', 'CD', 'CI', 'DJ', 'EG', 'GQ', 'ER', 'SZ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LS', 'LR', 'LY', 'MG', 'MW', 'ML', 'MR', 'MU', 'MA', 'MZ', 'NA', 'NE', 'NG', 'RW', 'ST', 'SN', 'SC', 'SL', 'SO', 'ZA', 'SS', 'SD', 'TZ', 'TG', 'TN', 'UG', 'EH', 'ZM', 'ZW'],
-            'antarctica': ['AQ'],
-            'asia': ['AF', 'AM', 'AZ', 'BH', 'BD', 'BT', 'BN', 'KH', 'CN', 'CY', 'GE', 'IN', 'ID', 'IR', 'IQ', 'IL', 'JP', 'JO', 'KZ', 'KW', 'KG', 'LA', 'LB', 'MY', 'MV', 'MN', 'MM', 'NP', 'KP', 'OM', 'PK', 'PH', 'QA', 'SA', 'SG', 'KR', 'LK', 'SY', 'TJ', 'TH', 'TL', 'TR', 'TM', 'AE', 'UZ', 'VN', 'YE'],
-            'europe': ['AL', 'AD', 'AM', 'AT', 'AZ', 'BY', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'GE', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'KZ', 'XK', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD', 'MC', 'ME', 'NL', 'MK', 'NO', 'PL', 'PT', 'RO', 'RU', 'SM', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'UA', 'GB', 'VA'],
-            'north_america': ['AG', 'BS', 'BB', 'BZ', 'CA', 'CR', 'CU', 'DM', 'DO', 'SV', 'GD', 'GT', 'HT', 'HN', 'JM', 'MX', 'NI', 'PA', 'KN', 'LC', 'VC', 'TT', 'US'],
-            'oceania': ['AS', 'AU', 'CK', 'FJ', 'PF', 'GU', 'KI', 'MH', 'FM', 'NR', 'NC', 'NZ', 'NU', 'NF', 'MP', 'PW', 'PG', 'WS', 'SB', 'TK', 'TO', 'TV', 'VU', 'WF'],
-            'south_america': ['AR', 'BO', 'BR', 'CL', 'CO', 'EC', 'GY', 'PY', 'PE', 'SR', 'UY', 'VE']
-        }
 
-        countries = [country.lower() for country in continent_countries[region]]
+        countries = [country.lower() for country in CONTINENT_COUNTRIES[region]]
         timezones = []
         pytzValidCountries = list(pytz.country_names)
         for country in countries:
@@ -159,10 +159,16 @@ def index(region):
     statDict['download'] = downloadData[:-1]
     statDict['upload'] = uploadData[:-1]
 
-    regionBbox = json.load(open(current_app.root_path + '/static/other/regions-bbox.json'))[region]
-    mapboxKey = current_app.config['MAPBOX_KEY']
+    with open(current_app.root_path + '/static/other/regions-bbox.json') as f:
+        boxes = json.load(f)
+    box = boxes.get(region, boxes['global'])
+    mapBounds = [[box['sw']['lon'], box['sw']['lat']], [box['ne']['lon'], box['ne']['lat']]]
+    continentOf = {}
+    for continent, codes in CONTINENT_COUNTRIES.items():
+        for code in codes:
+            continentOf.setdefault(code, continent)
 
-    return render_template('speedtest/index.html', regionName=regionName, regionCode=region, timezones=timezones, statDict=statDict, listDict=listDict, filters=filters, mapboxKey=mapboxKey, regionBbox=regionBbox)
+    return render_template('speedtest/index.html', regionName=regionName, regionCode=region, timezones=timezones, statDict=statDict, listDict=listDict, filters=filters, mapBounds=mapBounds, continentOf=continentOf)
 
 # View to show speedtest results & stats for a user
 @bp.route('/user/<string:username>', methods = ['GET'])

@@ -5,6 +5,7 @@
 
 {% block scriptsHead %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap5.min.css') }}">
+  {% include 'builders/maps-head.html' %}
   <script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
   <style>
     #chartMetricGroup .btn { --bs-btn-color: var(--bs-body-color); }
@@ -146,10 +147,7 @@
       </div>
 
       <div class="col-12 col-xl-5">
-        <button type="button" id="map-hover" class="btn p-0 border-0 w-100 rounded overflow-hidden" aria-label="Load the interactive map of speedtest locations">
-          <img class="img-fluid bg-body-tertiary" src="{{ url_for('static', filename='img/speedtest/placeholder-map.jpg') }}" alt="" width="811" height="622" style="width: 100%; height: clamp(300px, 60vh, 650px); object-fit: contain;">
-        </button>
-        <div id="map" style="width: 100%; height: clamp(300px, 60vh, 650px);" hidden></div>
+        <div id="map" class="site-map" role="region" aria-label="Map of regions. Choose a continent or country to see its speedtests."></div>
       </div>
     </div>
   </div>
@@ -207,198 +205,60 @@
     });
   </script>
 
+  {% include 'builders/maps-scripts.html' %}
   <script>
-    function loadMapbox(done) {
-      if (window.mapboxgl) { done(); return; }
-      const stylesheet = document.createElement('link');
-      stylesheet.rel = 'stylesheet';
-      stylesheet.href = "{{ url_for('static', filename='css/mapbox-gl.css') }}";
-      document.head.appendChild(stylesheet);
-      const script = document.createElement('script');
-      script.src = "{{ url_for('static', filename='js/mapbox-gl.js') }}";
-      script.onload = done;
-      document.head.appendChild(script);
-    }
-
-    document.getElementById('map-hover').addEventListener('click', function() {
-      const placeholder = this;
-      placeholder.disabled = true;
-      loadMapbox(function() {
-        placeholder.hidden = true;
-        document.getElementById('map').hidden = false;
-        initMap();
+    (function () {
+      const regionUrl = {{ url_for('speedtest.index', region='REGION')|tojson }};
+      const countriesUrl = {{ url_for('static', filename='other/countries.json')|tojson }};
+      const continentOf = {{ continentOf|tojson }};
+      const zoomThreshold = 2;
+      const regionOf = ['match', ['get', 'code']];
+      const groups = {};
+      Object.keys(continentOf).forEach(function (code) {
+        (groups[continentOf[code]] = groups[continentOf[code]] || []).push(code);
       });
-    });
+      Object.keys(groups).forEach(function (continent) { regionOf.push(groups[continent], continent); });
+      regionOf.push(['to-string', ['get', 'code']]);
+      let hoveredRegion = '';
 
-    function initMap() {
-        mapboxgl.accessToken = "{{ mapboxKey }}";
-        let hoveredStateId = null;
-        const zoomThreshold = 2;
-        var map = new mapboxgl.Map({
-          container: 'map',
-          style: 'mapbox://styles/mapbox/light-v10',
-          minZoom: 0.9,
-          zoom: 0.9,
-          center: [21.514, 40.112]
-        });
-        map.addControl(new mapboxgl.NavigationControl());
-        map.addControl(new mapboxgl.FullscreenControl());
+      function continentOpacity() {
+        return ['case', ['==', regionOf, hoveredRegion], 0.1, 0.7];
+      }
 
-        // Layer sources
-        map.on('load', function() {
-          map.addSource('countries', {
-            'type': 'vector',
-            'url': "mapbox://mapbox.country-boundaries-v1",
-            });
+      const map = siteMaps.create('map', function () {
+        const below = siteMaps.firstLabel(map);
+        map.addSource('countries', { type: 'geojson', data: countriesUrl, promoteId: 'code' });
+        map.addLayer({ id: 'countries-fills', type: 'fill', source: 'countries', minzoom: zoomThreshold, paint: { 'fill-color': '#627BC1', 'fill-opacity': siteMaps.hoverOpacity(0.5, 0.1) } }, below);
+        map.addLayer({ id: 'continents-fills', type: 'fill', source: 'countries', maxzoom: zoomThreshold, paint: { 'fill-color': '#C2A863', 'fill-opacity': continentOpacity() } }, below);
+        map.addLayer({ id: 'countries-borders', type: 'line', source: 'countries', paint: { 'line-color': '#627BC1', 'line-width': 2 } }, below);
+      }, {{ mapBounds|tojson }}, { minZoom: 0 });
+      map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+      siteMaps.hover(map, 'countries-fills', 'countries');
 
-          map.addSource('continents', {
-            'type': 'geojson',
-            'data': "{{ url_for('static', filename='other/continents.geojson') }}",
-            'generateId': true
-          });
+      function regionFor(feature) {
+        return continentOf[feature.properties.code] || feature.properties.code;
+      }
 
-          // Layer colour fills
-          map.addLayer({
-            'id': 'countries-fills',
-            'type': 'fill',
-            'source': 'countries',
-            'source-layer': 'country_boundaries',
-            'minzoom': zoomThreshold,
-            'layout': {},
-            'paint': {
-              'fill-color': '#627BC1',
-              'fill-opacity': [
-                'case',
-                  ['boolean', ['feature-state', 'hover'], false],
-                  0.1,
-                  0.5
-              ]
-            },
-            filter: [
-              'all',
-              ['match', ['get', 'worldview'], ['all', 'US'], true, false],
-              ["!=", "true", ["get", "disputed"]],
-            ]
-            });
+      function highlightContinent(region) {
+        if (region === hoveredRegion) return;
+        hoveredRegion = region;
+        if (map.getLayer('continents-fills')) map.setPaintProperty('continents-fills', 'fill-opacity', continentOpacity());
+      }
 
-          map.addLayer({
-            'id': 'continents-fills',
-            'type': 'fill',
-            'source': 'continents',
-            'maxzoom': zoomThreshold,
-            'layout': {},
-            'paint': {
-              'fill-color': '#C2A863',
-              'fill-opacity': [
-                'case',
-                  ['boolean', ['feature-state', 'hover'], false],
-                  0.1,
-                  0.7
-              ]
-            }
-          });
+      map.on('mousemove', 'continents-fills', function (e) {
+        map.getCanvas().style.cursor = 'pointer';
+        highlightContinent(regionFor(e.features[0]));
+      });
+      map.on('mouseleave', 'continents-fills', function () {
+        map.getCanvas().style.cursor = '';
+        highlightContinent('');
+      });
 
-          // Layer borders
-          map.addLayer({
-            'id': 'countries-borders',
-            'type': 'line',
-            'source': 'countries',
-            'source-layer': 'country_boundaries',
-            'layout': {},
-            'paint': {
-              'line-color': '#627BC1',
-              'line-width': 2
-            }
-          });
-
-          map.addLayer({
-            'id': 'continents-borders',
-            'type': 'line',
-            'source': 'continents',
-            'layout': {},
-            'paint': {
-              'line-color': '#627BC1',
-              'line-width': 3
-            }
-          });
-          map.fitBounds([
-            ["{{ regionBbox['sw']['lon'] }}", "{{ regionBbox['sw']['lat'] }}"],
-            ["{{ regionBbox['ne']['lon'] }}", "{{ regionBbox['ne']['lat'] }}"]
-          ]);
-
-          // On move listener for layers
-          map.on('mousemove', 'countries-fills', (e) => {
-            if (e.features.length > 0) {
-              if (hoveredStateId !== null) {
-                map.setFeatureState(
-                  { source: 'countries', sourceLayer: 'country_boundaries', id: hoveredStateId },
-                  { hover: false }
-                );
-              }
-              hoveredStateId = e.features[0].id;
-              map.setFeatureState(
-                { source: 'countries', sourceLayer: 'country_boundaries', id: hoveredStateId },
-                { hover: true }
-              )
-            }
-          });
-
-          map.on('mousemove', 'continents-fills', (e) => {
-            if (e.features.length > 0) {
-              if (hoveredStateId !== null) {
-                map.setFeatureState(
-                  { source: 'continents', id: hoveredStateId },
-                  { hover: false }
-                )
-              }
-              hoveredStateId = e.features[0].id;
-              map.setFeatureState(
-                { source: 'continents', id: hoveredStateId },
-                { hover: true }
-              );
-            }
-          });
-
-          // On mouse leave listener for layers
-          map.on('mouseleave', 'countries-fills', () => {
-            if (hoveredStateId !== null) {
-              map.setFeatureState(
-                { source: 'countries', sourceLayer: 'country_boundaries', id: hoveredStateId},
-                { hover: false }
-              );
-            }
-            hoveredStateId = null;
-          });
-
-          map.on('mouseleave', 'continents-fills', () => {
-            if (hoveredStateId !== null) {
-              map.setFeatureState(
-                { source: 'continents', id: hoveredStateId},
-                { hover: false }
-              );
-            }
-            hoveredStateId = null;
-          });
-
-          // Click listener for layers
-          map.on("click", 'countries-fills', function(e) {
-            var features = map.queryRenderedFeatures(e.point, { layers: ["countries-fills"] });
-            if (features.length) {
-              // Url must be built separately as jinja set at render time
-              url = "{{ url_for('speedtest.index') }}/region/" + features[0].properties.iso_3166_1.toLowerCase()
-              location.href = url
-            }
-          });
-
-          map.on("click", 'continents-fills', function(e) {
-            var features = map.queryRenderedFeatures(e.point, { layers: ["continents-fills"] });
-            if (features.length) {
-              // Url must be built separately as jinja set at render time
-              url = "{{ url_for('speedtest.index') }}/region/" + features[0].properties.name.toLowerCase()
-              location.href = url
-            }
-          });
-        });
-    }
+      function openRegion(region) {
+        location.href = regionUrl.replace('REGION', encodeURIComponent(region.toLowerCase()));
+      }
+      map.on('click', 'countries-fills', function (e) { openRegion(e.features[0].properties.code); });
+      map.on('click', 'continents-fills', function (e) { openRegion(regionFor(e.features[0])); });
+    })();
   </script>
 {% endblock %}
