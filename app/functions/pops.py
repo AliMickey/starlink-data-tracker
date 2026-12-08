@@ -19,6 +19,7 @@ POPS = {
     'gtmygtm1': ('Guatemala City', 'Guatemala'),
     'jhngzaf1': ('Johannesburg', 'South Africa'),
     'kllrmys1': ('Kuala Lumpur', 'Malaysia'),
+    'kmpauga1': ('Kampala', 'Uganda'),
     'knsymox1': ('Kansas City', 'United States'),
     'lgosnga1': ('Lagos', 'Nigeria'),
     'limaper1': ('Lima', 'Peru'),
