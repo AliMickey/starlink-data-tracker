@@ -80,10 +80,10 @@ def add():
     error = None
 
     if request.method == 'POST':
-        listDetails = {'dishy': '^\d{4}[.]\d{2}[.]\d{2}.*$',
-                        'router': '\d{4}[.]\d{2}[.]\d{2}.*$', 
-                        'app': '^\d{4}[.]\d{2}[.]\d{1}$',
-                        'web': '^\d{1}[.]\d{1}[.]\d{1,2}$',
+        listDetails = {'dishy': r'^\d{4}[.]\d{2}[.]\d{2}.*$',
+                        'router': r'\d{4}[.]\d{2}[.]\d{2}.*$',
+                        'app': r'^\d{4}[.]\d{2}[.]\d{1}$',
+                        'web': r'^\d{1}[.]\d{1}[.]\d{1,2}$',
                         'hardware': ''}
 
         listType = request.form['listType']
