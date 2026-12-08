@@ -24,7 +24,7 @@
     } else {
       document.documentElement.setAttribute('data-bs-theme', theme);
     }
-    updateThemeButtonIcon(theme); // Update the theme icon on the button
+    updateThemeButtonIcon(theme);
   };
 
   const updateThemeButtonIcon = (theme) => {
@@ -43,7 +43,7 @@
         themeButtonIcon.className = 'bi bi-circle-half my-1 theme-icon-active';
         break;
       default:
-        themeButtonIcon.className = 'bi bi-circle-half my-1 theme-icon-active'; // Default to auto icon if unsure
+        themeButtonIcon.className = 'bi bi-circle-half my-1 theme-icon-active';
     }
   };
 
@@ -88,7 +88,7 @@
           setStoredTheme(theme);
           setTheme(theme);
           showActiveTheme(theme, true);
-          event.preventDefault(); // Prevent the dropdown from showing automatically
+          event.preventDefault();
         });
       });
   });

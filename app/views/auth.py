@@ -4,7 +4,6 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 import functools, re, uuid, pytz, datetime
 
-# App imports
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.notifications import sendEmail
@@ -12,7 +11,6 @@ from app.functions.security import turnstileVerify
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
-# Set session user id
 @bp.before_app_request
 def load_logged_in_user():
     user_id = session.get('user_id')
@@ -25,7 +23,6 @@ def load_logged_in_user():
         else:
             g.user = user
 
-# View to register a new user
 @bp.route('/register', methods=('GET', 'POST'))
 @exception_handler
 def register():
@@ -40,7 +37,6 @@ def register():
         userEmailCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE email = ? LIMIT 1)', (email,)).fetchone()[0]
         emailRegex = '''(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])'''
         
-        # Captcha verification
         if not turnstileVerify(captcha):
             error = "Invalid captcha. Please try again"
         elif not email:
@@ -60,7 +56,6 @@ def register():
             db.execute(
                 'INSERT INTO users (email, password, role, time_zone) VALUES (?, ?, ?, ?)', (email, generate_password_hash(password), "user", "UTC"))
             db.commit()
-            #sendEmail(email, "Welcome to Starlink Data Tracker", "Welcome to Starlink Data Tracker.")
             flash("User registered successfully", "success")
             return redirect(url_for('auth.login'))
         else:
@@ -68,7 +63,6 @@ def register():
 
     return render_template('auth/register.html')
 
-# View to login to the system
 @bp.route('/login', methods=('GET', 'POST'))
 @exception_handler
 def login():
@@ -93,7 +87,6 @@ def login():
            
     return render_template('auth/login.html')
 
-# View to request a new password link
 @bp.route('/account', methods=('GET', 'POST'))
 @exception_handler
 @login_required
@@ -105,7 +98,7 @@ def account():
     timezones = pytz.common_timezones
 
     if request.method == 'POST':
-        if request.form["btn"] == "user": # General user account settings
+        if request.form["btn"] == "user":
             username = request.form.get('username', '').strip() or None
             timezone = request.form.get('timezone') or 'UTC'
             userUsernameCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE username = ? AND id != ? LIMIT 1)', (username, g.user['id'])).fetchone()[0]
@@ -121,7 +114,7 @@ def account():
                 db.execute('UPDATE users SET username = ?, time_zone = ? WHERE id = ?', (username, timezone, g.user['id']))
                 db.commit()
 
-        elif request.form["btn"] == "delete-user": # Delete user account
+        elif request.form["btn"] == "delete-user":
             if request.form.get('email', '').strip().lower() != userDetails['email'].lower():
                 error = "Type your email address to confirm deleting your account"
             else:
@@ -134,14 +127,14 @@ def account():
                 flash("Your account has been deleted", "success")
                 return redirect(url_for('main.index'))
 
-        elif request.form["btn"] == "logout-others": # End every other session for this account
+        elif request.form["btn"] == "logout-others":
             newVersion = g.user['session_version'] + 1
             db.execute('UPDATE users SET session_version = ? WHERE id = ?', (newVersion, g.user['id']))
             db.commit()
             session['session_version'] = newVersion
             flash("You have been logged out on all other devices", "success")
 
-        elif request.form["btn"] == "api-key-new": # Add a new api key for user
+        elif request.form["btn"] == "api-key-new":
             apiKeyName = request.form['apiKeyNewName']
 
             if len(userApiKeys) == 3:
@@ -155,15 +148,15 @@ def account():
                         (apiKey, datetime.datetime.now(datetime.UTC), 'script-official', apiKeyName, 0, g.user['id']))
                 db.commit()
 
-        elif request.form["btn"] == "api-key-delete": # Delete specified api key for user
+        elif request.form["btn"] == "api-key-delete":
             apiKey = request.form['apiKey']
-            for key in userApiKeys: # Validation to check if specified api key is owned by user
+            for key in userApiKeys:
                 if apiKey == key['key']:
                     db.execute('DELETE FROM users_api_keys WHERE key = ?', (apiKey,))
                     db.commit()
                     break
 
-        elif request.form["btn"] == "speedtest": # Speedtest related account settings
+        elif request.form["btn"] == "speedtest":
             discordId = request.form['discordId']
 
             if error is None:
@@ -177,7 +170,6 @@ def account():
     currentTimezone = userDetails['time_zone'] if userDetails['time_zone'] in pytz.all_timezones_set else 'UTC'
     return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones, currentTimezone=currentTimezone)
 
-# View to request a new password link
 @bp.route('/forgot-password', methods=('GET', 'POST'))
 @exception_handler
 def forgotPassword():
@@ -188,12 +180,10 @@ def forgotPassword():
         captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
-        # Captcha verification
         if not turnstileVerify(captcha):
             error = "Invalid captcha. Please try again"
 
         if error is None:
-            # Get user id for email if exists
             user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
             
             if user:
@@ -202,7 +192,6 @@ def forgotPassword():
                 datePastDay = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=1)
                 resetPassCount = db.execute('SELECT count(id) FROM users_password_reset WHERE user_id = ? AND date_time BETWEEN ? AND ?', (userID, datePastDay, datetime.datetime.now(datetime.UTC))).fetchone()            
                 if resetPassCount[0] < 2:
-                    # Generate and send a new key
                     resetKey = uuid.uuid4()
                     db.execute('INSERT INTO users_password_reset (reset_key, user_id, date_time, activated) VALUES (?, ?, ?, ?) ', 
                         (str(resetKey), userID, datetime.datetime.now(datetime.UTC), False))
@@ -219,7 +208,6 @@ def forgotPassword():
 
     return render_template('auth/forgot-password.html')
 
-# View to reset password via uuid
 @bp.route('/reset-password/<string:resetKey>', methods=('GET', 'POST'))
 @exception_handler
 def resetPassword(resetKey):
@@ -258,21 +246,18 @@ def resetPassword(resetKey):
 
     return render_template('auth/reset-password.html')
     
-# View to clear session
 @bp.route('/logout')
 @exception_handler
 def logout():
     session.clear()
     return redirect(url_for('main.index'))
 
-# Function to check if reset password key is still valid
 @exception_handler  
 def checkPasswordResetValidity(genTime, activated):
     generatedDateTime = datetime.datetime.strptime(genTime, "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.UTC)
     age = datetime.datetime.now(datetime.UTC) - generatedDateTime
     return activated == 0 and datetime.timedelta(0) <= age < datetime.timedelta(hours=24)
 
-# Function to check if account verify key is still valid
 @exception_handler  
 def checkAccountActivationKeyValidity(userId):
     db = get_db()

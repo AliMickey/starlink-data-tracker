@@ -9,13 +9,11 @@ from email.header import Header
 from email.utils import formataddr
 from email.mime.text import MIMEText
 
-# Create thread and pass variables
 def sendEmail(recipient, header, message):
     password = current_app.config['MIGADU_KEY']
     thread = Thread(target=sendEmailThread, args=(recipient,header,message,password))
     thread.start()
 
-# Send email to user
 def sendEmailThread(recipient, header, message, password):
     msg = MIMEText(message, 'plain', 'utf-8')
     msg['Subject'] =  Header(header, 'utf-8')

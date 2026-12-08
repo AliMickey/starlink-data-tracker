@@ -8,7 +8,6 @@ from functools import wraps
 logging.basicConfig(level=logging.INFO)
 
 
-# Exception handler
 def exception_handler(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
@@ -19,7 +18,6 @@ def exception_handler(func):
             error = "An error occurred. Please try again later."
     return wrapper
 
-# Global authentication checker
 def login_required(view):
     @wraps(view)
     def wrapped_view(**kwargs):

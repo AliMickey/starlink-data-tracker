@@ -6,7 +6,6 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 import h3
 
-# App imports
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify, getClientIp

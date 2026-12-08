@@ -4,25 +4,21 @@ from flask import (
 from discord_webhook import DiscordWebhook, DiscordEmbed
 import re, datetime
 
-# App imports
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify
 
 bp = Blueprint('firmware', __name__, url_prefix='/firmware')
 
-# Dashboard for firmware page
 @bp.route('/')
 @exception_handler
 def index():
-    # Get firmware data for the past 5 dishy entries
     dishyListDict = getFirmwareData(listType="dishy", range=5)
     routerListDict = getFirmwareData(listType="router", range=4)
     appListDict = getFirmwareData(listType="app", range=4)
 
     return render_template('firmware/index.html', dishyListDict=dishyListDict, routerListDict=routerListDict, appListDict=appListDict)
 
-# View to show all firmware versions for a specific hardware/software type
 @bp.route('/<string:listType>', methods = ['GET', 'POST'])
 @exception_handler
 def list(listType):
@@ -42,14 +38,13 @@ def list(listType):
                 flash("Reddit link must be valid. (Only from r/Starlink)", "warning")
             return redirect(request.referrer)
 
-    if listType in ['dishy', 'router', 'app', 'web', 'hardware']: # Return the view only if listType is valid
+    if listType in ['dishy', 'router', 'app', 'web', 'hardware']:
         listDict = getFirmwareData(listType)
         return render_template('firmware/list.html', listType=listType, listDict=listDict)
 
     else:
         abort(404)
 
-# View for admins to view/edit/delete data
 @bp.route('/<string:listType>/admin', methods = ['GET', 'POST'])
 @exception_handler
 @login_required
@@ -57,7 +52,6 @@ def listAdmin(listType):
     db = get_db()  
     if g.user['role'] == "admin":
         if request.method == 'POST':
-            # Update version entry in db
             if request.form["btn"] == "updateVersion":
                 versionID = request.form['versionID']
                 dateTimeAdded = request.form['dateTimeAdded']
@@ -69,7 +63,6 @@ def listAdmin(listType):
                 flash("Version updated successfully", "success")
                 return redirect(request.referrer)
 
-            # Remove existing version entry from db
             if request.form["btn"] == "removeVersion":
                 versionID = request.form['versionID']
                 db.execute('DELETE FROM firmware WHERE id = ?', (versionID,))
@@ -84,7 +77,6 @@ def listAdmin(listType):
         flash("Admin privileges required", "warning")
         return redirect(url_for('firmware.index'))
 
-# View to add a new firmware version
 @bp.route('/add', methods = ['GET', 'POST'])
 @exception_handler
 def add():
@@ -102,7 +94,6 @@ def add():
         version = request.form['version']
         redditThread = request.form['redditThread']
 
-        # Validation checks
         if not turnstileVerify(request.form.get('cf-turnstile-response')):
             error = "Invalid captcha. Please try again"
         elif listType in listDetails:
@@ -134,7 +125,6 @@ def add():
     return render_template('firmware/add.html')
 
 
-# Function to get db data for firmware type
 @exception_handler
 def getFirmwareData(listType, range=-1):
     db = get_db()
@@ -154,7 +144,6 @@ def getFirmwareData(listType, range=-1):
 
     return listDict
 
-# Function to send a notification to Starlink Discord channel
 @exception_handler
 def sendNotification(version, type):
     webhook = DiscordWebhook(url=current_app.config['DISCORD_WEBHOOK'])

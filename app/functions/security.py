@@ -7,7 +7,6 @@ import logging, requests
 def getClientIp():
     return request.headers.get('CF-Connecting-IP') or request.remote_addr
 
-# Verify a Cloudflare Turnstile token submitted with a form
 def turnstileVerify(token):
     secret = current_app.config.get('TURNSTILE_SECRET_KEY')
     if not secret:

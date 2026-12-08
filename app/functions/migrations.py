@@ -7,9 +7,6 @@ from app.functions.addresses import ipBlock, ipPop
 
 LOOKUP_SECONDS = 120
 
-# Schema changes live in app/migrations as numbered SQL files (0002_add_prices.sql, ...).
-# Each file runs once, in version order, inside a single transaction: it is either
-# applied completely or not at all. The database is backed up before anything runs.
 
 MIGRATIONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'migrations')
 FILENAME_PATTERN = re.compile(r'^(\d{4})_[a-z0-9_]+\.sql$')
@@ -36,7 +33,6 @@ def connect(path, **options):
     return db
 
 
-# Read every migration file, in version order
 def loadMigrations(directory=MIGRATIONS_DIR):
     migrations = {}
     for filename in sorted(os.listdir(directory)):
@@ -60,7 +56,6 @@ def loadMigrations(directory=MIGRATIONS_DIR):
     return [migrations[version] for version in sorted(migrations)]
 
 
-# Migrations recorded in the database: {version: row}
 def appliedMigrations(db):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchall():
         return {}
@@ -72,7 +67,6 @@ def hasAppTables(db):
     return db.execute(f"SELECT count(*) FROM sqlite_master WHERE {APP_TABLES}").fetchone()[0] > 0
 
 
-# Copy the database with SQLite's backup API, then check the copy is readable.
 # Runs on its own connections: a backup taken from a connection that holds the
 # write lock never finishes.
 def backupDatabase(dbPath, backupDir, label):
@@ -95,7 +89,6 @@ def backupDatabase(dbPath, backupDir, label):
     return backupPath
 
 
-# Back up the database, then apply every pending migration. Returns the names applied.
 def migrate(dbPath, backupDir, migrationsDir=MIGRATIONS_DIR, log=print):
     migrations = loadMigrations(migrationsDir)
     applied = []
@@ -152,7 +145,6 @@ def migrate(dbPath, backupDir, migrationsDir=MIGRATIONS_DIR, log=print):
     return applied
 
 
-# Column definitions for every app table: {table: {column: "TYPE NOT NULL PRIMARY KEY"}}
 def describeTables(db):
     tables = [row[0] for row in db.execute(f"SELECT name FROM sqlite_master WHERE {APP_TABLES}").fetchall()]
     description = {}
@@ -216,7 +208,6 @@ def databasePath():
     return os.path.join(current_app.instance_path, current_app.config['DATABASE'])
 
 
-# Back up the database, then apply any pending migrations
 @click.command('migrate-db')
 @with_appcontext
 def migrate_db_command():
@@ -230,7 +221,6 @@ def migrate_db_command():
     reportDifferences(dbPath, loadMigrations())
 
 
-# Show applied and pending migrations without changing anything
 @click.command('db-status')
 @with_appcontext
 def db_status_command():

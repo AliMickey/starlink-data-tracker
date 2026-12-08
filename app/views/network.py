@@ -5,7 +5,6 @@ import ipaddress, pycountry, socket, re, datetime
 import pandas as pd
 from time import time
 
-# App imports
 from app.functions.wrappers import exception_handler
 from app.functions.db import get_db
 from app.functions.security import getClientIp
