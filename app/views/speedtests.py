@@ -4,7 +4,7 @@ from flask import (
 import re, requests, json, pycountry, pytz, datetime, statistics
 
 # App imports
-from app.functions.wrappers import exception_handler
+from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify
 
@@ -168,58 +168,65 @@ def index(region):
 @bp.route('/user/<string:username>', methods = ['GET'])
 @exception_handler
 def user(username):
-    db = get_db()
-    error = None
-    listDict = {}
-
-    userId = db.execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
-
-    if userId:
-        listDb = db.execute('''
-            SELECT id, url, datetime(date_run), country, latency, download, upload
-            FROM speedtests
-            WHERE user_id = ?
-            ''', (userId[0],)).fetchall()
-
-        for row in listDb:
-            id, url, date_run, country, latency, download, upload = row
-            listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
-    
-        statDict = dict(db.execute(f'''SELECT count(id) as count,
-            round(avg(latency), 0) as latency_avg,
-            round(min(latency), 0) as latency_min,
-            round(max(latency), 0) as latency_max,
-            group_concat(latency, ",") as latency_sd,
-            round(avg(download) / 1000, 0) as download_avg,
-            round(min(download) / 1000, 0) as download_min,
-            round(max(download) / 1000, 0) as download_max,
-            group_concat(download / 1000, ",") as download_sd,
-            round(avg(upload) / 1000, 0) as upload_avg,
-            round(min(upload) / 1000, 0) as upload_min,
-            round(max(upload) / 1000, 0) as upload_max,
-            group_concat(upload / 1000, ",") as upload_sd
-            FROM speedtests WHERE user_id = ?
-        ''', (userId)).fetchone())
-
-        if statDict["count"] == 0:
-            # Rename None to No Data
-            statDict = {x: "N/A" for x in statDict}
-
-        elif statDict["count"] == 1:
-            # Set SD to N/A since more than one data point is needed
-            for metric in ["latency", "download", "upload"]: 
-                statDict[metric + "_sd"] = "N/A"
-        
-        else:
-            # Calculate standard deviation using returned group_concat string
-            for metric in ["latency", "download", "upload"]: 
-                statDict[metric + "_sd"] = round(statistics.stdev([int(s) for s in statDict[metric + "_sd"].split(',')]))
-
-    else:
+    userId = get_db().execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
+    if not userId:
         flash("User not found", "warning")
         return redirect(url_for('speedtest.index'))
 
-    return render_template('speedtest/user.html', username=username, listDict=listDict, statDict=statDict)
+    listDict, statDict = getUserResults(userId[0])
+    return render_template('speedtest/user.html', title=username, heading=username, listDict=listDict, statDict=statDict)
+
+@bp.route('/me', methods = ['GET'])
+@exception_handler
+@login_required
+def me():
+    listDict, statDict = getUserResults(g.user['id'])
+    return render_template('speedtest/user.html', title="My results", heading=g.user['email'], listDict=listDict, statDict=statDict, own=True)
+
+def getUserResults(userId):
+    db = get_db()
+    listDict = {}
+    listDb = db.execute('''
+        SELECT id, url, datetime(date_run), country, latency, download, upload
+        FROM speedtests
+        WHERE user_id = ?
+        ''', (userId,)).fetchall()
+
+    for row in listDb:
+        id, url, date_run, country, latency, download, upload = row
+        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
+
+    statDict = dict(db.execute(f'''SELECT count(id) as count,
+        round(avg(latency), 0) as latency_avg,
+        round(min(latency), 0) as latency_min,
+        round(max(latency), 0) as latency_max,
+        group_concat(latency, ",") as latency_sd,
+        round(avg(download) / 1000, 0) as download_avg,
+        round(min(download) / 1000, 0) as download_min,
+        round(max(download) / 1000, 0) as download_max,
+        group_concat(download / 1000, ",") as download_sd,
+        round(avg(upload) / 1000, 0) as upload_avg,
+        round(min(upload) / 1000, 0) as upload_min,
+        round(max(upload) / 1000, 0) as upload_max,
+        group_concat(upload / 1000, ",") as upload_sd
+        FROM speedtests WHERE user_id = ?
+    ''', (userId,)).fetchone())
+
+    if statDict["count"] == 0:
+        # Rename None to No Data
+        statDict = {x: "N/A" for x in statDict}
+
+    elif statDict["count"] == 1:
+        # Set SD to N/A since more than one data point is needed
+        for metric in ["latency", "download", "upload"]:
+            statDict[metric + "_sd"] = "N/A"
+
+    else:
+        # Calculate standard deviation using returned group_concat string
+        for metric in ["latency", "download", "upload"]:
+            statDict[metric + "_sd"] = round(statistics.stdev([int(s) for s in statDict[metric + "_sd"].split(',')]))
+
+    return listDict, statDict
 
 # View to show the all time leaderboard
 @bp.route('/leaderboard', methods = ['GET'])

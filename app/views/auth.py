@@ -29,14 +29,12 @@ def register():
     error = None
     if request.method == 'POST':
         email = request.form['email']
-        username = request.form['username']
         password = request.form['password']
         passwordRepeat = request.form['passwordRepeat']
         captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
         userEmailCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE email = ? LIMIT 1)', (email,)).fetchone()[0]
-        userUsernameCheck =  db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE username = ? LIMIT 1)', (username,)).fetchone()[0]
         emailRegex = '''(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])'''
         
         # Captcha verification
@@ -48,12 +46,6 @@ def register():
             error = "Email address is not valid"
         elif userEmailCheck == 1:
             error = "Email address is already registered"
-        elif not username:
-            error = "Username is required"
-        elif userUsernameCheck == 1:
-            error = "Username is already taken"
-        elif len(username) > 10:
-            error = "Username must be a maximum of 10 characters"
         elif not password or not passwordRepeat:
             error = "Password is required"
         elif len(password) < 8:
@@ -63,9 +55,9 @@ def register():
 
         if error is None:
             db.execute(
-                'INSERT INTO users (email, username, password, role) VALUES (?, ?, ?, ?)', (email, username, generate_password_hash(password), "user"))
+                'INSERT INTO users (email, password, role, time_zone) VALUES (?, ?, ?, ?)', (email, generate_password_hash(password), "user", "UTC"))
             db.commit()
-            #sendEmail(email, "Welcome to Starlink Data Tracker", f"Hi {username}, welcome to Starlink Data Tracker.")
+            #sendEmail(email, "Welcome to Starlink Data Tracker", "Welcome to Starlink Data Tracker.")
             flash("User registered successfully", "success")
             return redirect(url_for('auth.login'))
         else:
@@ -110,15 +102,14 @@ def account():
 
     if request.method == 'POST':
         if request.form["btn"] == "user": # General user account settings
-            username = request.form['username']
-            timezone = request.form['timezone']
-            userUsernameCheck =  db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE username = ? LIMIT 1)', (username,)).fetchone()[0]
+            username = request.form.get('username', '').strip() or None
+            timezone = request.form.get('timezone') or 'UTC'
+            userUsernameCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE username = ? AND id != ? LIMIT 1)', (username, g.user['id'])).fetchone()[0]
 
-            # Check if submitted username is different and unique
-            if username != userDetails['username']:
-                if userUsernameCheck == 1:
-                    error = "Username is taken"
-            # Check if submitted timezone is a valid format
+            if username and userUsernameCheck == 1:
+                error = "Username is taken"
+            elif username and len(username) > 10:
+                error = "Username must be a maximum of 10 characters"
             elif timezone not in pytz.all_timezones_set:
                 error = "Invalid time zone provided"
 

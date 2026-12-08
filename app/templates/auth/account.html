@@ -18,9 +18,12 @@
                 <label for="accountEmail">Email Address</label>
               </div>
 
-              <div class="form-floating mb-3">
-                <input class="form-control" type="text" id="username" name="username" placeholder="Username" value="{{ userDetails['username'] }}" autocomplete="username" maxlength="10">
-                <label for="username">Username</label>
+              <div class="mb-3">
+                <div class="form-floating">
+                  <input class="form-control" type="text" id="username" name="username" placeholder="Username" value="{{ userDetails['username'] or '' }}" autocomplete="off" maxlength="10" aria-describedby="usernameHelp">
+                  <label for="username">Public username (optional)</label>
+                </div>
+                <div class="form-text" id="usernameHelp">Gives you a public page listing your speedtests. Leave it empty to keep them private. Up to 10 characters.</div>
               </div>
 
               <div class="form-floating mb-3">

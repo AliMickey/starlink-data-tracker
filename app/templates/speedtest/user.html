@@ -1,6 +1,6 @@
 {% extends 'builders/base.html' %}
 
-{% block title %}Speedtests - {{ username }}{% endblock %}
+{% block title %}Speedtests - {{ title }}{% endblock %}
 {% set dataType = "speedtests" %}
 
 {% block scriptsHead %}
@@ -25,8 +25,17 @@
 {% block content %}
   <div class="col-11 text-center">
     <h1 class="fs-1 fw-bold mb-3">Starlink Speedtests</h1>
-    <h2 class="fs-3 fw-normal mb-0">{{ username }}</h2>
+    <h2 class="fs-3 fw-normal mb-0">{{ heading }}</h2>
     <p class="fs-5">{{ statDict['count'] }} results</p>
+    {% if own %}
+      <p class="text-body-secondary">
+        {% if g.user['username'] %}
+          Your public page: <a href="{{ url_for('speedtest.user', username=g.user['username']) }}">{{ url_for('speedtest.user', username=g.user['username'], _external=True) }}</a>
+        {% else %}
+          Only you can see this page. Set a public username on your <a href="{{ url_for('auth.account') }}">Account</a> page to share your results.
+        {% endif %}
+      </p>
+    {% endif %}
 
     <br><br>
     <div class="row row-cols-1 row-cols-md-3 mb-3 g-4" id="statsText">
