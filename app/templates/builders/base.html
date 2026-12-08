@@ -58,12 +58,19 @@
 
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
-                <div class="row justify-content-center">
-                    <div class="col-11 col-md-8 p-5 text-center">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }} alert-dismissible" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-                        {% endfor %}
-                    </div>
+                <div class="toast-container position-fixed top-0 end-0 p-3 mt-5">
+                    {% for category, message in messages %}
+                        {% set urgent = category in ('warning', 'danger') %}
+                        <div class="toast fade show bg-body" role="{{ 'alert' if urgent else 'status' }}" aria-live="{{ 'assertive' if urgent else 'polite' }}" aria-atomic="true"{% if not urgent %} data-autohide{% endif %}>
+                            <div class="d-flex">
+                                <div class="toast-body d-flex gap-2">
+                                    <i class="bi {{ {'success': 'bi-check-circle-fill text-success', 'warning': 'bi-exclamation-triangle-fill text-warning', 'danger': 'bi-x-circle-fill text-danger'}.get(category, 'bi-info-circle-fill text-primary') }}" aria-hidden="true"></i>
+                                    <div>{{ message }}</div>
+                                </div>
+                                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    {% endfor %}
                 </div>
                 {% endif %}
             {% endwith %}
@@ -76,6 +83,11 @@
         {% include 'builders/footer.html' %}
 
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+        <script>
+            document.querySelectorAll('.toast[data-autohide]').forEach(function (toast) {
+                setTimeout(function () { bootstrap.Toast.getOrCreateInstance(toast).hide(); }, 6000);
+            });
+        </script>
 
         {% block scriptsBody %} {% endblock %}
     </body>
