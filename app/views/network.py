@@ -17,7 +17,6 @@ bp.add_app_template_filter(popCity, 'popCity')
 bp.add_app_template_filter(popPlace, 'popPlace')
 
 @bp.route('/')
-@exception_handler
 def index():
     ip = getClientIp()
     found = starlink.location(ip)
@@ -33,7 +32,6 @@ def index():
     return render_template('network/index.html', userNetwork=userNetwork, visit=visit, rollout=rolloutData())
 
 @bp.route('/<string(length=2):country>/')
-@exception_handler
 def countryView(country):
     code = country.upper()
     rows = get_db().execute('SELECT block, protocol_type, pop, days_seen, date(first_seen), date(last_seen) FROM network WHERE country = ? ORDER BY last_seen DESC', (code,)).fetchall()

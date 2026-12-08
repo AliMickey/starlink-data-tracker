@@ -11,7 +11,6 @@ from app.functions.security import turnstileVerify
 bp = Blueprint('firmware', __name__, url_prefix='/firmware')
 
 @bp.route('/')
-@exception_handler
 def index():
     dishyListDict = getFirmwareData(listType="dishy", range=5)
     routerListDict = getFirmwareData(listType="router", range=4)
@@ -20,7 +19,6 @@ def index():
     return render_template('firmware/index.html', dishyListDict=dishyListDict, routerListDict=routerListDict, appListDict=appListDict)
 
 @bp.route('/<string:listType>', methods = ['GET', 'POST'])
-@exception_handler
 def list(listType):
     if request.method == 'POST':
         db = get_db()
@@ -46,7 +44,6 @@ def list(listType):
         abort(404)
 
 @bp.route('/<string:listType>/admin', methods = ['GET', 'POST'])
-@exception_handler
 @login_required
 def listAdmin(listType):
     db = get_db()  
@@ -78,7 +75,6 @@ def listAdmin(listType):
         return redirect(url_for('firmware.index'))
 
 @bp.route('/add', methods = ['GET', 'POST'])
-@exception_handler
 def add():
     db = get_db()
     error = None

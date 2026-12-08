@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 import h3
 
-from app.functions.wrappers import exception_handler, login_required
+from app.functions.wrappers import login_required
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify, getClientIp
 from app.functions import catalog, places
@@ -219,13 +219,11 @@ def render(view):
 
 
 @bp.route('/')
-@exception_handler
 def index():
     return render(None)
 
 
 @bp.route('/<string(length=2):country>/')
-@exception_handler
 def countryView(country):
     view = resolveView(country)
     if not view:
@@ -234,7 +232,6 @@ def countryView(country):
 
 
 @bp.route('/data')
-@exception_handler
 def data():
     view = resolveView(request.args.get('view'))
     if view is False:
@@ -247,13 +244,11 @@ def data():
 
 
 @bp.route('/lookup')
-@exception_handler
 def lookup():
     return jsonify(places.search(request.args.get('q', '')[:60], (request.args.get('country') or '').upper() or None))
 
 
 @bp.route('/cell')
-@exception_handler
 def cell():
     point = parsePoint(request.args.get('lat'), request.args.get('lng'))
     if point is None:
@@ -284,7 +279,6 @@ def addFormContext(form):
 
 
 @bp.route('/add', methods=['GET', 'POST'])
-@exception_handler
 def add():
     if request.method == 'POST':
         form = request.form
@@ -346,7 +340,6 @@ def add():
 
 
 @bp.route('/admin', methods=['GET', 'POST'])
-@exception_handler
 @login_required
 def admin():
     if g.user['role'] != 'admin':

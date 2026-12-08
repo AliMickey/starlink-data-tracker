@@ -24,7 +24,6 @@ def load_logged_in_user():
             g.user = user
 
 @bp.route('/register', methods=('GET', 'POST'))
-@exception_handler
 def register():
     error = None
     if request.method == 'POST':
@@ -64,7 +63,6 @@ def register():
     return render_template('auth/register.html')
 
 @bp.route('/login', methods=('GET', 'POST'))
-@exception_handler
 def login():
     error = None
     if request.method == 'POST':
@@ -88,7 +86,6 @@ def login():
     return render_template('auth/login.html')
 
 @bp.route('/account', methods=('GET', 'POST'))
-@exception_handler
 @login_required
 def account():
     error = None
@@ -171,7 +168,6 @@ def account():
     return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones, currentTimezone=currentTimezone)
 
 @bp.route('/forgot-password', methods=('GET', 'POST'))
-@exception_handler
 def forgotPassword():
     error = None
 
@@ -209,7 +205,6 @@ def forgotPassword():
     return render_template('auth/forgot-password.html')
 
 @bp.route('/reset-password/<string:resetKey>', methods=('GET', 'POST'))
-@exception_handler
 def resetPassword(resetKey):
     error = None
     db = get_db()
@@ -247,7 +242,6 @@ def resetPassword(resetKey):
     return render_template('auth/reset-password.html')
     
 @bp.route('/logout')
-@exception_handler
 def logout():
     session.clear()
     return redirect(url_for('main.index'))

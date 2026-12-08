@@ -13,9 +13,9 @@ def exception_handler(func):
     def wrapper(*args, **kwargs):
         try:
             return func(*args, **kwargs)
-        except Exception as e:
+        except Exception:
             logging.exception(f"Exception occurred in {func.__name__}")
-            error = "An error occurred. Please try again later."
+            return None
     return wrapper
 
 def login_required(view):

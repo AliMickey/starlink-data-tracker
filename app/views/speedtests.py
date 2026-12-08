@@ -21,7 +21,6 @@ CONTINENT_COUNTRIES = {
 
 @bp.route('/', methods = ['GET', 'POST'], defaults={'region': 'global'})
 @bp.route('/region/<string:region>', methods = ['GET', 'POST'])
-@exception_handler
 def index(region):
     db = get_db()
     error = None
@@ -156,7 +155,6 @@ def index(region):
     return render_template('speedtest/index.html', regionName=regionName, regionCode=region, timezones=timezones, statDict=statDict, listDict=listDict, filters=filters, mapBounds=mapBounds, continentOf=continentOf)
 
 @bp.route('/user/<string:username>', methods = ['GET'])
-@exception_handler
 def user(username):
     userId = get_db().execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
     if not userId:
@@ -167,7 +165,6 @@ def user(username):
     return render_template('speedtest/user.html', title=username, heading=username, listDict=listDict, statDict=statDict)
 
 @bp.route('/me', methods = ['GET'])
-@exception_handler
 @login_required
 def me():
     listDict, statDict = getUserResults(g.user['id'])
@@ -217,7 +214,6 @@ def getUserResults(userId):
     return listDict, statDict
 
 @bp.route('/leaderboard', methods = ['GET'])
-@exception_handler
 def leaderboard():
     db = get_db()
     statDict = {'latency': [], 'download': [], 'upload': []}
@@ -265,7 +261,6 @@ def leaderboard():
     return render_template('speedtest/leaderboard.html', statDict=statDict)
 
 @bp.route('/add', methods = ['GET', 'POST'])
-@exception_handler
 def add():
     db = get_db()
     error = None

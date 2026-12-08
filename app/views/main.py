@@ -27,3 +27,7 @@ def privacypolicy():
 @bp.app_errorhandler(404)
 def page_not_found(e):
     return render_template('main/error-404.html'), 404
+
+@bp.app_errorhandler(500)
+def server_error(e):
+    return render_template('main/error-500.html'), 500

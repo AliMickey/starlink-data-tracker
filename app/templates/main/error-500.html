@@ -1,0 +1,15 @@
+{% extends 'builders/base.html' %}
+
+{% block title %}Error{% endblock %}
+
+{% block scriptsHead %}
+{% endblock %}
+
+{% block content %}
+    <div class="col-12 text-center mt-5">
+        <p class="fs-2 fw-bold mb-0">500</p>
+        <h1 class="lead mb-5">Something Went Wrong</h1>
+        <p class="text-body-secondary mb-0">The error has been logged. Please try again in a moment.</p>
+        <a href="{{ url_for('main.index') }}">← Back to Home</a>
+    </div>
+{% endblock %}
