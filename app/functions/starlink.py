@@ -1,4 +1,4 @@
-import bisect, csv, io, ipaddress, re, time, urllib.request
+import bisect, csv, io, ipaddress, re, threading, time, urllib.request
 
 LOCATIONS_URL = 'https://geoip.starlinkisp.net/feed.csv'
 POPS_URL = 'https://geoip.starlinkisp.net/pops.csv'
@@ -58,6 +58,10 @@ def load(url, parse):
             entry = {'data': entry['data'] if entry else parse(''), 'refresh': now + RETRY_SECONDS, 'ok': bool(entry and entry['ok'])}
         cache[url] = entry
     return entry
+
+
+def warm():
+    threading.Thread(target=lambda: (load(LOCATIONS_URL, parseLocations), load(POPS_URL, parsePops)), daemon=True).start()
 
 
 def location(ip):

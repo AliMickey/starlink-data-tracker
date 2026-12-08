@@ -21,6 +21,10 @@ def create_app(test_config=None):
     except OSError:
         pass
 
+    if test_config is None:
+        from app.functions import starlink
+        starlink.warm()
+
     from app.functions import db
     db.init_app(app)
 
