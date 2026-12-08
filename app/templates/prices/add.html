@@ -14,7 +14,7 @@
 
     <form method="POST" id="priceForm">
       <h2 class="fs-5 mt-4">Where is this price for?</h2>
-      <p class="text-body-secondary mb-2">Search for your town, use your device's location, or click the map. Only the area around the point is saved, about 17 km across.</p>
+      <p class="text-body-secondary mb-2">Search for your town, use your device's location, or click the map. Only the area around the point is saved.</p>
       <div class="row g-2 mb-2">
         <div class="col position-relative">
           <input class="form-control" type="search" id="placeSearch" placeholder="Town, e.g. Ballarat or Rolla, MO" autocomplete="off" aria-label="Search for a town" aria-controls="placeResults">
@@ -189,7 +189,7 @@
               country.value = area.country;
               updateCurrency();
             }
-            say('Saved as the area near ' + area.area + ', ' + area.countryName + ', about 17 km across. Drag the pin or click the map to change it.');
+            say('Saved as the area near ' + area.area + ', ' + area.countryName + '. Drag the pin or click the map to change it.');
           })
           .catch(function () {
             if (request === pending) say("Couldn't check that location. Try again.", true);

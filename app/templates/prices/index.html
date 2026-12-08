@@ -14,7 +14,7 @@
       <h1 class="fs-1 fw-bold mb-1">Starlink {{ planName }} Prices</h1>
       <h2 class="fs-3 fw-normal mb-3">{{ viewName }}</h2>
       <p class="fs-5 mb-1">These are monthly bills people have reported.</p>
-      <p class="text-body-secondary">Each report is shown as the area around it, about 17 km across. Exact locations are never stored.</p>
+      <p class="text-body-secondary">Each report is shown as the area around it. Exact locations are never stored.</p>
       <a class="btn btn-primary" href="{{ url_for('prices.add') }}">Add your price</a>
     </div>
 
@@ -99,7 +99,6 @@
         Prices reported in another currency are converted to {{ currency }}.
       {% else %}
         Prices are converted to US dollars at the exchange rate for the date each price was seen, so they are approximate{% if ratesDate %} (latest rates {{ ratesDate }}){% endif %}.
-        <a href="{{ attribution[1] }}" target="_blank" rel="noopener noreferrer">{{ attribution[0] }}</a>.
       {% endif %}
       {% if stats['unconverted'] %}{{ stats['unconverted'] }} {{ 'report is' if stats['unconverted'] == 1 else 'reports are' }} left out until an exchange rate is available.{% endif %}
     </p>
@@ -164,7 +163,7 @@
     {% else %}
       <p class="text-body-secondary">No {{ planName }} prices have been reported{% if view %} in {{ viewName }}{% endif %} for this period yet. <a href="{{ url_for('prices.add') }}">Add yours</a>.</p>
     {% endif %}
-    <p class="small text-body-secondary">Locations are matched using <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0).</p>
+    <p class="small text-body-secondary"><a class="link-secondary" href="{{ attribution[1] }}" target="_blank" rel="noopener noreferrer">{{ attribution[0] }}</a></p>
   </div>
 {% endblock %}
 
