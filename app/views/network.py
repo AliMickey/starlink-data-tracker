@@ -40,20 +40,20 @@ def index():
     for index, row in geoIp.iterrows():       
         if ipaddress.ip_address(cloudflareIp) in ipaddress.ip_network(row['subnet']): 
             isp = "Starlink"
-            pop = ipPop(cloudflareIp) or "N/A"
+            pop = ipPop(cloudflareIp)
             
-            country = pycountry.countries.get(alpha_2=row['country']).name
-            city = row['city']
-            visit = recordBlock(cloudflareIp, row['country'], None if pop == "N/A" else pop)
+            country = displayName(row['country'])
+            city = row['city'] if isinstance(row['city'], str) else ''
+            visit = recordBlock(cloudflareIp, row['country'], pop)
             break
 
         else:
             isp = "Not Starlink"
-            pop = "N/A"
+            pop = None
             country = "N/A"
             city = "N/A"
     
-    userNetwork = {'ip': cloudflareIp, 'isp': isp, 'pop': pop, 'country': country, 'city': city}
+    userNetwork = {'ip': cloudflareIp, 'isp': isp, 'pop': pop, 'location': ', '.join(part for part in (city, country) if part and part != 'N/A')}
 
     return render_template('network/index.html', userNetwork=userNetwork, visit=visit, rollout=rolloutData())
 

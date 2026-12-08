@@ -11,81 +11,65 @@
 {% block content %}
   <div class="col-11 text-center">
     <h1 class="fs-1 fw-bold mb-3">Starlink Network</h1>
-    <div class="row row-cols-2 row-cols-md-5 mb-5 g-4">
-      <div class="col">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="card-title fs-5 fw-normal">IP Address</h2>
-            <p class="card-text fs-4 text-break">{{ userNetwork['ip'] }}</p>
+    <div class="card shadow mx-auto mb-5 connection-card">
+      <div class="card-body">
+        <h2 class="visually-hidden">Your connection</h2>
+        <div class="small text-body-secondary text-uppercase fw-semibold">IP address</div>
+        <div class="connection-ip font-monospace text-break mb-3">{{ userNetwork['ip'] }}</div>
+        <div class="row row-cols-1 row-cols-sm-{{ 3 if userNetwork['isp'] == 'Starlink' else 1 }} g-3 border-top pt-1">
+          <div class="col">
+            <div class="small text-body-secondary text-uppercase fw-semibold">ISP</div>
+            <div class="fs-5">{{ userNetwork['isp'] }}</div>
           </div>
+          {% if userNetwork['isp'] == 'Starlink' %}
+            <div class="col">
+              <div class="small text-body-secondary text-uppercase fw-semibold">Point of Presence</div>
+              <div class="fs-5">{{ userNetwork['pop']|popPlace if userNetwork['pop'] else 'Unknown' }}</div>
+            </div>
+            <div class="col">
+              <div class="small text-body-secondary text-uppercase fw-semibold">Location</div>
+              <div class="fs-5">{{ userNetwork['location'] or 'Unknown' }}</div>
+            </div>
+          {% endif %}
         </div>
       </div>
-      <div class="col">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="card-title fs-5 fw-normal">ISP</h2>
-            <p class="card-text fs-4">{{ userNetwork['isp'] }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="card-title fs-5 fw-normal">Point of Presence</h2>
-            <p class="card-text fs-4">{{ userNetwork['pop']|popPlace }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="card-title fs-5 fw-normal">Country</h2>
-            <p class="card-text fs-4">{{ userNetwork['country'] }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="card-title fs-5 fw-normal">City</h2>
-            <p class="card-text fs-4">{{ userNetwork['city'] }}</p>
-          </div>
-        </div>
+      <div class="card-footer small" role="status">
+        {% if visit %}
+          <i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>
+          {% if visit['firstInCountry'] %}
+            Thanks! You're the first from <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}">{{ visit['country'] }}</a> to show up on {{ visit['protocol'] }}.
+          {% elif visit['new'] %}
+            Thanks! Your network has been added to the map.
+          {% else %}
+            Your network is already on the map. Thanks for checking in.
+          {% endif %}
+        {% elif userNetwork['isp'] == 'Starlink' %}
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          Your network couldn't be added this time.
+        {% else %}
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          You're not on Starlink, so nothing was added. Visit over Starlink to add your network.
+        {% endif %}
       </div>
     </div>
 
-    {% if visit %}
-      <div class="alert alert-success mx-auto mb-5" role="status" style="max-width: 48rem;">
-        {% if visit['firstInCountry'] %}
-          You're the first to report {{ visit['protocol'] }} from <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a>. Your block {{ visit['block'] }} is now on the map.
-        {% elif visit['new'] %}
-          Thanks, your {{ visit['protocol'] }} block {{ visit['block'] }} in <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a> is now on the map.
-        {% else %}
-          Your {{ visit['protocol'] }} block {{ visit['block'] }} in <a href="{{ url_for('network.countryView', country=visit['code']|lower) }}" class="alert-link">{{ visit['country'] }}</a> is already on the map, so we've updated when it was last seen.
-        {% endif %}
-        {% if visit['pop'] %}It reaches the internet through the {{ visit['pop']|popCity }} PoP.{% endif %}
-      </div>
-    {% elif userNetwork['isp'] != 'Starlink' %}
-      <p class="text-body-secondary mb-5">This visit isn't from a Starlink connection, so nothing was added to the map. Open this page over Starlink to add your network.</p>
-    {% endif %}
-
     <div class="mb-5">
       <h2 class="fs-2 fw-normal">IPv4 and IPv6 rollout</h2>
-      <p class="fs-5">Where visitors on Starlink have reported each kind of address</p>
+      <p class="fs-5">Seen by visitors on Starlink</p>
       <div id="rolloutFrame" class="map-frame">
         <div class="btn-group mb-3" role="group" aria-label="What the map shows">
           <input type="radio" class="btn-check" name="mapView" id="viewProtocol" value="protocol" autocomplete="off" checked>
           <label class="btn btn-outline-secondary" for="viewProtocol">Protocol</label>
           <input type="radio" class="btn-check" name="mapView" id="viewRecency" value="recency" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="viewRecency">Latest report</label>
+          <label class="btn btn-outline-secondary" for="viewRecency">Last seen</label>
         </div>
-        <div id="rolloutMap" class="site-map" role="region" aria-label="Map of countries with Starlink address reports. The same data is in the table below."></div>
+        <div id="rolloutMap" class="site-map world-map" role="region" aria-label="Map of countries with Starlink address reports. The same data is in the table below."></div>
         <div id="rolloutLegend" class="map-legend mt-3" aria-hidden="true"></div>
       </div>
     </div>
 
     <div class="mb-5">
-      <h2 class="fs-4 fw-normal mb-3">Reports by country</h2>
+      <h2 class="fs-4 fw-normal mb-3">Countries</h2>
       {% if rollout %}
         <div class="table-responsive">
           <table id="rolloutTable" class="table table-striped table-bordered">
@@ -96,8 +80,8 @@
                 <th>IPv6 blocks</th>
                 <th>PoPs</th>
                 <th>Reports</th>
-                <th>First report</th>
-                <th>Latest report</th>
+                <th>First seen</th>
+                <th>Last seen</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +102,7 @@
       {% else %}
         <p class="text-center text-body-secondary">No reports yet.</p>
       {% endif %}
-      <p class="small text-body-secondary">An IPv4 block is an address with its last number removed (a /24). An IPv6 block is the first three groups of an address (a /48). Full addresses are not stored. A report is one block seen on one day, so repeat visits on the same day count once. A PoP (Point of Presence) is where Starlink connects the block to the internet.</p>
+      <p class="small text-body-secondary">Blocks are /24 (IPv4) or /48 (IPv6) ranges; full addresses aren't stored. A report is a block seen on a given day. A PoP is where Starlink connects to the internet.</p>
     </div>
   </div>
 {% endblock %}
@@ -141,7 +125,7 @@
           group: function (report) { return report.ipv6 ? 0 : 1; }
         },
         recency: {
-          labels: ['Over a year ago', 'In the last year', 'In the last 30 days'],
+          labels: ['Older', 'Past year', 'Past 30 days'],
           colours: ['#6aabf1', '#2370cd', '#0e3d7e'],
           group: function (report) { return { older: 0, year: 1, month: 2 }[report.recency]; }
         }
@@ -178,7 +162,7 @@
         map.addLayer({ id: 'countries-fills', type: 'fill', source: 'countries', filter: reported, paint: { 'fill-color': fillColour() } }, below);
         map.addLayer({ id: 'countries-borders', type: 'line', source: 'countries', filter: reported, paint: { 'line-color': palette.surface, 'line-width': 1 } }, below);
         map.addLayer({ id: 'countries-hover', type: 'line', source: 'countries', filter: reported, paint: { 'line-color': palette.text, 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0] } }, below);
-      }, null, { minZoom: 0 });
+      }, null, { minZoom: 0, renderWorldCopies: false });
       map.addControl(new maplibregl.FullscreenControl({ container: document.getElementById('rolloutFrame') }), 'top-right');
       siteMaps.hover(map, 'countries-fills', 'countries');
 
@@ -204,7 +188,7 @@
           line(report.name, 'fw-semibold'),
           line(report.ipv6 ? 'IPv6 seen' : 'IPv4 only'),
           line(report.ipv4 + ' IPv4 ' + (report.ipv4 === 1 ? 'block' : 'blocks') + ', ' + report.ipv6 + ' IPv6 ' + (report.ipv6 === 1 ? 'block' : 'blocks')),
-          line('Latest report ' + (report.lastSeen || 'unknown'), 'text-body-secondary')
+          line('Last seen ' + (report.lastSeen || 'unknown'), 'text-body-secondary')
         );
         if (report.pops.length) {
           box.append(line((report.pops.length === 1 ? 'PoP: ' : 'PoPs: ') + report.pops.slice(0, 5).join(', ') + (report.pops.length > 5 ? ' and ' + (report.pops.length - 5) + ' more' : '')));

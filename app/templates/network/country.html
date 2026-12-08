@@ -15,7 +15,7 @@
 
     {% if blocks %}
       <div class="row row-cols-2 row-cols-md-5 mb-5 g-4">
-        {% for label, value in [('IPv4 blocks', summary['ipv4']), ('IPv6 blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Latest report', summary['lastSeen'] or 'Unknown')] %}
+        {% for label, value in [('IPv4 blocks', summary['ipv4']), ('IPv6 blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Last seen', summary['lastSeen'] or 'Unknown')] %}
           <div class="col">
             <div class="card h-100">
               <div class="card-body">
@@ -38,7 +38,7 @@
                   <th>IPv4 blocks</th>
                   <th>IPv6 blocks</th>
                   <th>Reports</th>
-                  <th>Latest report</th>
+                  <th>Last seen</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,8 +69,8 @@
                 <th>Protocol</th>
                 <th>PoP</th>
                 <th>Reports</th>
-                <th>First report</th>
-                <th>Latest report</th>
+                <th>First seen</th>
+                <th>Last seen</th>
               </tr>
             </thead>
             <tbody>
@@ -87,10 +87,10 @@
             </tbody>
           </table>
         </div>
-        <p class="small text-body-secondary">An IPv4 block is an address with its last number removed (a /24). An IPv6 block is the first three groups of an address (a /48). Full addresses are not stored. A report is one block seen on one day, so repeat visits on the same day count once. A PoP (Point of Presence) is where Starlink connects the block to the internet.</p>
+        <p class="small text-body-secondary">Blocks are /24 (IPv4) or /48 (IPv6) ranges; full addresses aren't stored. A report is a block seen on a given day. A PoP is where Starlink connects to the internet.</p>
       </div>
     {% else %}
-      <p class="text-body-secondary mt-4">No reports from {{ name }} yet. Open the Network page over a Starlink connection in {{ name }} to add the first one.</p>
+      <p class="text-body-secondary mt-4">No reports from {{ name }} yet.</p>
     {% endif %}
   </div>
 {% endblock %}

@@ -19,6 +19,27 @@
   height: auto;
 }
 
+.world-map {
+  height: auto;
+  aspect-ratio: 2 / 1;
+  min-height: 320px;
+  max-height: 75vh;
+}
+
+.map-frame:fullscreen .world-map,
+.map-frame.maplibregl-pseudo-fullscreen .world-map {
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+.connection-card {
+  max-width: 48rem;
+}
+
+.connection-ip {
+  font-size: clamp(0.8rem, 3.2vw, 1.25rem);
+}
+
 .site-map-small {
   height: clamp(280px, 45vh, 440px);
 }
