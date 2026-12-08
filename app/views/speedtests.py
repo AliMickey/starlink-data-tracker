@@ -1,9 +1,10 @@
 from flask import (
     Blueprint, current_app, render_template, request, flash, redirect, url_for, g
 )
-import re, requests, json, pycountry, pytz, datetime, statistics
+import re, requests, json, pycountry, datetime, statistics
 
 from app.functions.wrappers import exception_handler, login_required
+from app.functions import timezones as zones
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify
 
@@ -36,36 +37,26 @@ def index(region):
     if region == "global":
         regionName = region.capitalize()
         countries = [c.alpha_2.lower() for c in pycountry.countries]
-        timezones = pytz.common_timezones
-        timezone = "UTC"
+        timezones = zones.commonZones()
         
     elif region in CONTINENT_COUNTRIES:
         regionName = region.replace('_', ' ').title()
 
         countries = [country.lower() for country in CONTINENT_COUNTRIES[region]]
-        timezones = []
-        pytzValidCountries = list(pytz.country_names)
-        for country in countries:
-            if country.upper() in pytzValidCountries:
-                countryTimezones = pytz.country_timezones[country]
-                for tz in countryTimezones:
-                    timezones.append(tz)
-        timezone = timezones[0]
+        timezones = [zone for country in countries for zone in zones.zonesFor(country)]
         
     elif region == "rest-of-world":
         regionName = "Rest of World (Excluding U.S.A.)"
         countries = [c.alpha_2.lower() for c in pycountry.countries]
         countries.remove("us")
-        timezones = pytz.common_timezones
-        timezone = "UTC"
+        timezones = zones.commonZones()
 
     else:
         regionCheck = pycountry.countries.get(alpha_2=region)
         if regionCheck:
             regionName = regionCheck.name
             countries = [region]
-            timezones = pytz.country_timezones[region]
-            timezone = timezones[0]
+            timezones = zones.zonesFor(region) or ['UTC']
 
         else:
             flash("Supplied region code is incorrect.", "warning")
@@ -73,6 +64,8 @@ def index(region):
 
     period = request.args.get('period', default = 'year', type = str)
     timezone = request.args.get('timezone', default = 'UTC', type = str)
+    if timezone not in zones.allZones():
+        timezone = 'UTC'
     filters = {'period': period, 'timezone': timezone}
 
     countries = "'" + "','".join(list(map(str, countries))) + "'"
@@ -99,7 +92,7 @@ def index(region):
         tempData = {}
         for hour, hourData in statsAggregate.items():
             utcDateTime = datetime.datetime(1970,1,1,int(hour),0,0)
-            convDateTime = str(utcDateTime.replace(tzinfo=datetime.timezone.utc).astimezone(pytz.timezone(timezone)).hour)
+            convDateTime = str(utcDateTime.replace(tzinfo=datetime.timezone.utc).astimezone(zones.zone(timezone)).hour)
 
             if len(convDateTime) == 1: convDateTime = "0" + convDateTime
             newHour = str(convDateTime)

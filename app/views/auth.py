@@ -2,12 +2,13 @@ from flask import (
     Blueprint, g, redirect, render_template, request, session, url_for, flash
 )
 from werkzeug.security import check_password_hash, generate_password_hash
-import functools, re, uuid, pytz, datetime
+import functools, re, uuid, datetime
 
 from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.notifications import sendEmail
 from app.functions.security import turnstileVerify
+from app.functions import timezones as zones
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -92,7 +93,7 @@ def account():
     db = get_db()
     userDetails = db.execute('SELECT id, email, username, time_zone, discord_id FROM users WHERE id = ?', (g.user['id'],)).fetchone()
     userApiKeys = db.execute('SELECT key, name, use_counter FROM users_api_keys WHERE user_id = ?', (g.user['id'],)).fetchall()
-    timezones = pytz.common_timezones
+    timezones = zones.commonZones()
 
     if request.method == 'POST':
         if request.form["btn"] == "user":
@@ -104,7 +105,7 @@ def account():
                 error = "Username is taken"
             elif username and len(username) > 10:
                 error = "Username must be a maximum of 10 characters"
-            elif timezone not in pytz.all_timezones_set:
+            elif timezone not in zones.allZones():
                 error = "Invalid time zone provided"
 
             if error is None:
@@ -164,7 +165,7 @@ def account():
             flash(error, "warning")
         return redirect(url_for('auth.account'))
 
-    currentTimezone = userDetails['time_zone'] if userDetails['time_zone'] in pytz.all_timezones_set else 'UTC'
+    currentTimezone = userDetails['time_zone'] if userDetails['time_zone'] in zones.allZones() else 'UTC'
     return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones, currentTimezone=currentTimezone)
 
 @bp.route('/forgot-password', methods=('GET', 'POST'))

@@ -3,7 +3,7 @@ gunicorn==27.0.1
 discord_webhook==1.4.1
 Flask-Limiter==4.1.1
 pycountry==26.2.16
-pytz==2026.6
+tzdata==2026.6
 requests==2.34.2
 h3==4.5.1
 
