@@ -39,23 +39,24 @@
 
     <br><br>
     <div class="row row-cols-1 row-cols-md-3 mb-3 g-4" id="statsText">
-      {% for metric, unit in {'latency': 'ms', 'download': 'Mbps', 'upload': 'Mbps'}.items() %}
+      {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
+      {% set stat = statDict[metric] %}
       <div class="col">
         <div class="card shadow h-100">
           <div class="card-body">
             <h3 class="card-title fs-3 fw-bold">{{ metric.capitalize() }} <small class="fs-6 fw-normal text-body-secondary">{{ unit }}</small></h3>
             <div class="d-flex flex-wrap justify-content-around gap-3">
               <div>
+                <div class="small text-body-secondary fw-semibold">Median</div>
+                <div class="fs-5">{{ stat['median'] if stat else '–' }}</div>
+              </div>
+              <div>
+                <div class="small text-body-secondary fw-semibold">Middle 50%</div>
+                <div class="fs-5">{% if stat %}{{ stat['low'] }}&nbsp;–&nbsp;{{ stat['high'] }}{% else %}–{% endif %}</div>
+              </div>
+              <div>
                 <div class="small text-body-secondary fw-semibold">Min&nbsp;–&nbsp;Max</div>
-                <div class="fs-5">{{ statDict[metric + '_min'] }}&nbsp;–&nbsp;{{ statDict[metric + '_max'] }}</div>
-              </div>
-              <div>
-                <div class="small text-body-secondary fw-semibold">Average</div>
-                <div class="fs-5">{{ statDict[metric + '_avg'] }}</div>
-              </div>
-              <div>
-                <div class="small text-body-secondary fw-semibold">Std Dev</div>
-                <div class="fs-5">{{ statDict[metric + '_sd'] }}</div>
+                <div class="fs-5">{% if stat %}{{ stat['min'] }}&nbsp;–&nbsp;{{ stat['max'] }}{% else %}–{% endif %}</div>
               </div>
             </div>
           </div>
@@ -86,7 +87,7 @@
                 <tr>
                   <td class="text-nowrap" data-order="{{ details['dateRun'] }}">{{ details['dateRun'][:16] }}</td>
                   <td class="text-nowrap">
-                    <a href="{{ url_for('speedtest.index', region=details['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ details['country'].upper() }}</a>
+                    <a href="{{ url_for('speedtest.index', country=details['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ details['country'].upper() }}</a>
                   </td>
                   <td class="text-nowrap">{{ details['latency'] }}</td>
                   <td class="text-nowrap">{{ details['download'] }}</td>

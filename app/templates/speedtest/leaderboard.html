@@ -25,7 +25,7 @@
                     <p class="card-text"><img src="{{ url_for('static', filename='img/speedtest/leaderboard-' + loop.index|string + '.png') }}" alt="Rank {{ loop.index }} medal" width="110" height="103" loading="lazy"></p>
                   </div>
                   <div class="col">
-                    <p class="card-text"><a href="{{ url_for('speedtest.index', region=entry['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ entry['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ entry['country'].upper() }}</a></p>
+                    <p class="card-text"><a href="{{ url_for('speedtest.index', country=entry['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ entry['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ entry['country'].upper() }}</a></p>
                     <br>
                     <p class="card-text"><a href="{{ entry['url'] }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none"><img src="{{ url_for('static', filename='img/speedtest.png') }}" alt="" width="30" height="30" loading="lazy"> View result</a></p>
                   </div>

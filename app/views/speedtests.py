@@ -1,150 +1,46 @@
 from flask import (
     Blueprint, current_app, render_template, request, flash, redirect, url_for, g
 )
-import re, requests, json, pycountry, datetime, statistics
+import re, requests, json, pycountry, datetime
 
-from app.functions.wrappers import exception_handler, login_required
-from app.functions import timezones as zones
+from app.functions.wrappers import login_required
 from app.functions.db import get_db
 from app.functions.security import turnstileVerify
+from app.functions import speeds
+from app.views.network import displayName
 
 bp = Blueprint('speedtest', __name__, url_prefix='/speedtests')
 
-CONTINENT_COUNTRIES = {
-    'africa': ['DZ', 'AO', 'BJ', 'BW', 'BF', 'BI', 'CM', 'CV', 'CF', 'TD', 'KM', 'CG', 'CD', 'CI', 'DJ', 'EG', 'GQ', 'ER', 'SZ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LS', 'LR', 'LY', 'MG', 'MW', 'ML', 'MR', 'MU', 'MA', 'MZ', 'NA', 'NE', 'NG', 'RW', 'ST', 'SN', 'SC', 'SL', 'SO', 'ZA', 'SS', 'SD', 'TZ', 'TG', 'TN', 'UG', 'EH', 'ZM', 'ZW'],
-    'antarctica': ['AQ'],
-    'asia': ['AF', 'AM', 'AZ', 'BH', 'BD', 'BT', 'BN', 'KH', 'CN', 'CY', 'GE', 'IN', 'ID', 'IR', 'IQ', 'IL', 'JP', 'JO', 'KZ', 'KW', 'KG', 'LA', 'LB', 'MY', 'MV', 'MN', 'MM', 'NP', 'KP', 'OM', 'PK', 'PH', 'QA', 'SA', 'SG', 'KR', 'LK', 'SY', 'TJ', 'TH', 'TL', 'TR', 'TM', 'AE', 'UZ', 'VN', 'YE'],
-    'europe': ['AL', 'AD', 'AM', 'AT', 'AZ', 'BY', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'GE', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'KZ', 'XK', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD', 'MC', 'ME', 'NL', 'MK', 'NO', 'PL', 'PT', 'RO', 'RU', 'SM', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'UA', 'GB', 'VA'],
-    'north_america': ['AG', 'BS', 'BB', 'BZ', 'CA', 'CR', 'CU', 'DM', 'DO', 'SV', 'GD', 'GT', 'HT', 'HN', 'JM', 'MX', 'NI', 'PA', 'KN', 'LC', 'VC', 'TT', 'US'],
-    'oceania': ['AS', 'AU', 'CK', 'FJ', 'PF', 'GU', 'KI', 'MH', 'FM', 'NR', 'NC', 'NZ', 'NU', 'NF', 'MP', 'PW', 'PG', 'WS', 'SB', 'TK', 'TO', 'TV', 'VU', 'WF'],
-    'south_america': ['AR', 'BO', 'BR', 'CL', 'CO', 'EC', 'GY', 'PY', 'PE', 'SR', 'UY', 'VE']
-}
+@bp.route('/', methods = ['GET'])
+def index():
+    data = speeds.mapData()
+    selected = request.args.get('country', default = '', type = str).lower()
+    if selected == 'all' or selected not in data['areas']:
+        selected = ''
+    names = {code: displayName(code.upper()) for code in data['areas'] if code != 'all'}
 
-@bp.route('/', methods = ['GET', 'POST'], defaults={'region': 'global'})
-@bp.route('/region/<string:region>', methods = ['GET', 'POST'])
-def index(region):
-    db = get_db()
-    error = None
-    region = region.replace(' ', '_').lower()
-    listDict = {}
-    statDict = {}
+    mapBounds = None
+    if selected:
+        with open(current_app.root_path + '/static/other/regions-bbox.json') as f:
+            box = json.load(f).get(selected)
+        if box:
+            mapBounds = [[box['sw']['lon'], box['sw']['lat']], [box['ne']['lon'], box['ne']['lat']]]
 
-    if request.method == 'POST':
-        period = request.form['period']
-        timezone = request.form.get('timezone')
-        return redirect(url_for('speedtest.index', region=region, period=period, timezone=timezone))
-        
-    if region == "global":
-        regionName = region.capitalize()
-        countries = [c.alpha_2.lower() for c in pycountry.countries]
-        timezones = zones.commonZones()
-        
-    elif region in CONTINENT_COUNTRIES:
-        regionName = region.replace('_', ' ').title()
-
-        countries = [country.lower() for country in CONTINENT_COUNTRIES[region]]
-        timezones = [zone for country in countries for zone in zones.zonesFor(country)]
-        
-    elif region == "rest-of-world":
-        regionName = "Rest of World (Excluding U.S.A.)"
-        countries = [c.alpha_2.lower() for c in pycountry.countries]
-        countries.remove("us")
-        timezones = zones.commonZones()
-
-    else:
-        regionCheck = pycountry.countries.get(alpha_2=region)
-        if regionCheck:
-            regionName = regionCheck.name
-            countries = [region]
-            timezones = zones.zonesFor(region) or ['UTC']
-
-        else:
-            flash("Supplied region code is incorrect.", "warning")
-            return redirect(url_for('speedtest.index'))
-
-    period = request.args.get('period', default = 'year', type = str)
-    timezone = request.args.get('timezone', default = 'UTC', type = str)
-    if timezone not in zones.allZones():
-        timezone = 'UTC'
-    filters = {'period': period, 'timezone': timezone}
-
-    listDb = db.execute(f'''
+    listDb = get_db().execute('''
             SELECT id, url, datetime(date_run), country, latency, download, upload
             FROM speedtests
-            WHERE country in ({placeholders(countries)})
-            ORDER BY date_run
-            DESC LIMIT 10
-            ''', countries).fetchall()
-    
-    for row in listDb:
-        id, url, date_run, country, latency, download, upload = row
-        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
-    
-    todayDateTime = datetime.datetime.now(datetime.UTC)
+            ORDER BY date_run DESC
+            LIMIT 10
+            ''').fetchall()
 
-    if period == "day":
-        periodStart = datetime.datetime(todayDateTime.year, todayDateTime.month, todayDateTime.day)
-        periodEnd = datetime.datetime(todayDateTime.year, todayDateTime.month, todayDateTime.day, 23, 59, 59)
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%H", [0, 24])
-        statDict['labels'] = "12AM,1AM,2AM,3AM,4AM,5AM,6AM,7AM,8AM,9AM,10AM,11AM,12PM,1PM,2PM,3PM,4PM,5PM,6PM,7PM,8PM,9PM,10PM,11PM"
+    return render_template('speedtest/index.html', data=data, names=names, selected=selected, mapBounds=mapBounds, listDict=resultList(listDb))
 
-        tempData = {}
-        for hour, hourData in statsAggregate.items():
-            utcDateTime = datetime.datetime(1970,1,1,int(hour),0,0)
-            convDateTime = str(utcDateTime.replace(tzinfo=datetime.timezone.utc).astimezone(zones.zone(timezone)).hour)
-
-            if len(convDateTime) == 1: convDateTime = "0" + convDateTime
-            newHour = str(convDateTime)
-            tempData[newHour] = hourData
-            statsAggregate = tempData
-        statsAggregate = dict(sorted(statsAggregate.items()))
-
-    elif period == "week":
-        periodStart = datetime.datetime.strptime(f'{todayDateTime.year}-W{todayDateTime.isocalendar()[1]}' + '-1', '%Y-W%W-%w')
-        periodEnd = periodStart + datetime.timedelta(days=6,hours=23, minutes=59, seconds=59)
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%w", [0, 7])
-        statDict['labels'] = "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday"
-
-    elif period == "month":
-        periodStart = datetime.datetime(todayDateTime.year, todayDateTime.month, 1)
-        periodEnd = datetime.datetime(todayDateTime.year + int(todayDateTime.month / 12), ((todayDateTime.month % 12) + 1), 1)
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%d", [1, 32])
-        statDict['labels'] = "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31"
-
-    elif period == "year":
-        periodStart = datetime.datetime(todayDateTime.year, 1, 1)
-        periodEnd = datetime.datetime(todayDateTime.year, 12, 31, 23, 59, 59)
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%m", [1, 13])
-        statDict['labels'] = "January,February,March,April,May,June,July,August,September,October,November,December"
-
-    elif period == "all":
-        periodStart = "2019-01-01"
-        periodEnd = todayDateTime
-        years = range(2021, todayDateTime.year + 1)
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%Y", [years.start, years.stop])
-        statDict['labels'] = ",".join(str(year) for year in years)
-
-    latencyData = ""
-    downloadData = ""
-    uploadData = ""
-    for index, stat in statsAggregate.items():
-        latencyData += str(stat['latency_avg']) + ","
-        downloadData += str(stat['download_avg']) + ","
-        uploadData += str(stat['upload_avg']) + ","
-    statDict['latency'] = latencyData[:-1]
-    statDict['download'] = downloadData[:-1]
-    statDict['upload'] = uploadData[:-1]
-
-    with open(current_app.root_path + '/static/other/regions-bbox.json') as f:
-        boxes = json.load(f)
-    box = boxes.get(region, boxes['global'])
-    mapBounds = [[box['sw']['lon'], box['sw']['lat']], [box['ne']['lon'], box['ne']['lat']]]
-    continentOf = {}
-    for continent, codes in CONTINENT_COUNTRIES.items():
-        for code in codes:
-            continentOf.setdefault(code, continent)
-
-    return render_template('speedtest/index.html', regionName=regionName, regionCode=region, timezones=timezones, statDict=statDict, listDict=listDict, filters=filters, mapBounds=mapBounds, continentOf=continentOf)
+@bp.route('/region/<string:region>', methods = ['GET'])
+def region(region):
+    code = region.lower()
+    if len(code) == 2 and pycountry.countries.get(alpha_2=code):
+        return redirect(url_for('speedtest.index', country=code))
+    return redirect(url_for('speedtest.index'))
 
 @bp.route('/user/<string:username>', methods = ['GET'])
 def user(username):
@@ -162,48 +58,19 @@ def me():
     listDict, statDict = getUserResults(g.user['id'])
     return render_template('speedtest/user.html', title="My Results", heading=g.user['email'], listDict=listDict, statDict=statDict, own=True)
 
-def getUserResults(userId):
-    db = get_db()
+def resultList(rows):
     listDict = {}
-    listDb = db.execute('''
+    for id, url, date_run, country, latency, download, upload in rows:
+        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
+    return listDict
+
+def getUserResults(userId):
+    listDb = get_db().execute('''
         SELECT id, url, datetime(date_run), country, latency, download, upload
         FROM speedtests
         WHERE user_id = ?
         ''', (userId,)).fetchall()
-
-    for row in listDb:
-        id, url, date_run, country, latency, download, upload = row
-        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
-
-    statDict = dict(db.execute('''SELECT count(id) as count,
-        round(avg(latency), 0) as latency_avg,
-        round(min(latency), 0) as latency_min,
-        round(max(latency), 0) as latency_max,
-        group_concat(latency, ",") as latency_sd,
-        round(avg(download) / 1000, 0) as download_avg,
-        round(min(download) / 1000, 0) as download_min,
-        round(max(download) / 1000, 0) as download_max,
-        group_concat(download / 1000, ",") as download_sd,
-        round(avg(upload) / 1000, 0) as upload_avg,
-        round(min(upload) / 1000, 0) as upload_min,
-        round(max(upload) / 1000, 0) as upload_max,
-        group_concat(upload / 1000, ",") as upload_sd
-        FROM speedtests WHERE user_id = ?
-    ''', (userId,)).fetchone())
-
-    if statDict["count"] == 0:
-        statDict = {x: "N/A" for x in statDict}
-
-    elif statDict["count"] == 1:
-        # Set SD to N/A since more than one data point is needed
-        for metric in ["latency", "download", "upload"]:
-            statDict[metric + "_sd"] = "N/A"
-
-    else:
-        for metric in ["latency", "download", "upload"]:
-            statDict[metric + "_sd"] = round(statistics.stdev([int(s) for s in statDict[metric + "_sd"].split(',')]))
-
-    return listDict, statDict
+    return resultList(listDb), speeds.personalStats(userId)
 
 @bp.route('/leaderboard', methods = ['GET'])
 def leaderboard():
@@ -371,57 +238,3 @@ def add():
                 return error
 
     return render_template('speedtest/add.html')
-
-def placeholders(values):
-    return ','.join('?' for _ in values)
-
-@exception_handler
-def getStats(countries, periodStart, periodEnd, strftimeCode, aggregateRange):
-    db = get_db()
-    current = {}
-    aggregate = {}
-
-    current = dict(db.execute(f'''SELECT count(id) as count,
-        round(avg(latency), 0) as latency_avg,
-        round(min(latency), 0) as latency_min,
-        round(max(latency), 0) as latency_max,
-        group_concat(latency, ",") as latency_sd,
-        round(avg(download) / 1000, 0) as download_avg,
-        round(min(download) / 1000, 0) as download_min,
-        round(max(download) / 1000, 0) as download_max,
-        group_concat(download / 1000, ",") as download_sd,
-        round(avg(upload) / 1000, 0) as upload_avg,
-        round(min(upload) / 1000, 0) as upload_min,
-        round(max(upload) / 1000, 0) as upload_max,
-        group_concat(upload / 1000, ",") as upload_sd
-        FROM speedtests WHERE date_run BETWEEN ? AND ?
-        AND country in ({placeholders(countries)})
-    ''', (periodStart, periodEnd, *countries)).fetchone())
-    
-    if current["count"] == 0:
-        current = {x: "N/A" for x in current}
-
-    elif current["count"] == 1:
-        # Set SD to N/A since more than one data point is needed
-        for metric in ["latency", "download", "upload"]: 
-            current[metric + "_sd"] = "N/A"
-    
-    else:
-        for metric in ["latency", "download", "upload"]: 
-            current[metric + "_sd"] = round(statistics.stdev([int(s) for s in current[metric + "_sd"].split(',')]))
- 
-    for rangeItem in range(aggregateRange[0], aggregateRange[1]):
-        rangeItem = str(rangeItem)
-        if len(rangeItem) == 1 and strftimeCode != '%w': # Special edge case for week days, single digits required
-            rangeItem = "0" + rangeItem
-
-        tempData = db.execute(f'''SELECT count(id) as count,
-            round(avg(latency), 0) as latency_avg,
-            round(avg(download) / 1000, 2) as download_avg,
-            round(avg(upload) / 1000, 2) as upload_avg
-            FROM speedtests WHERE strftime(?, date_run) = ?
-            AND country in ({placeholders(countries)})
-        ''', (strftimeCode, rangeItem, *countries)).fetchone()
-        aggregate[rangeItem] = dict(tempData)
-
-    return current, aggregate
