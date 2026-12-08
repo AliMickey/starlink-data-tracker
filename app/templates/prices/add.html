@@ -9,11 +9,11 @@
 
 {% block content %}
   <div class="col-11 col-lg-8">
-    <h1 class="fs-2 fw-normal mb-3">Add your Starlink bill</h1>
+    <h1 class="fs-2 fw-normal mb-3">Add Your Starlink Bill</h1>
     <p>Report the monthly price on your Starlink bill for a residential plan. Prices change every few months, so the date of the bill matters.</p>
 
     <form method="POST" id="priceForm">
-      <h2 class="fs-5 mt-4">Where is this price for?</h2>
+      <h2 class="fs-4 fw-normal mt-4">Location</h2>
       <p class="text-body-secondary mb-2">Search for your town, use your device's location, or click the map. Only the area around the point is saved.</p>
       <div class="row g-2 mb-2">
         <div class="col position-relative">
@@ -21,7 +21,7 @@
           <div class="list-group place-results shadow" id="placeResults"></div>
         </div>
         <div class="col-auto">
-          <button type="button" class="btn btn-outline-secondary" id="useLocation"><i class="bi bi-crosshair me-1"></i>Use my location</button>
+          <button type="button" class="btn btn-outline-secondary" id="useLocation"><i class="bi bi-crosshair me-1"></i>Use My Location</button>
         </div>
       </div>
       <p class="small text-body-secondary mb-2" id="locationStatus" role="status">No location chosen yet.</p>
@@ -32,31 +32,37 @@
 
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label" for="country">Country</label>
-          <select class="form-select" id="country" name="country" required>
-            <option value="">Choose a location first, or pick a country</option>
-            {% for code, name in countryOptions %}
-              <option value="{{ code }}" {% if form.get('country') == code %}selected{% endif %}>{{ name }}</option>
-            {% endfor %}
-          </select>
+          <div class="form-floating">
+            <select class="form-select" id="country" name="country" required>
+              <option value="">Choose a location first, or pick a country</option>
+              {% for code, name in countryOptions %}
+                <option value="{{ code }}" {% if form.get('country') == code %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+            <label for="country">Country</label>
+          </div>
         </div>
         <div class="col-md-6">
-          <label class="form-label" for="plan">Plan</label>
-          <select class="form-select" id="plan" name="plan" required>
-            {% for key, label in plans %}
-              <option value="{{ key }}" {% if form.get('plan', defaultPlan) == key %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
+          <div class="form-floating">
+            <select class="form-select" id="plan" name="plan" required>
+              {% for key, label in plans %}
+                <option value="{{ key }}" {% if form.get('plan', defaultPlan) == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <label for="plan">Plan</label>
+          </div>
         </div>
       </div>
 
-      <h2 class="fs-5 mt-4">Price</h2>
+      <h2 class="fs-4 fw-normal mt-4">Price</h2>
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label" for="price">Monthly price</label>
           <div class="input-group">
             <span class="input-group-text currency-mark">¤</span>
-            <input class="form-control" type="number" id="price" name="price" min="0.01" step="0.01" inputmode="decimal" value="{{ form.get('price', '') }}" required>
+            <div class="form-floating">
+              <input class="form-control" type="number" id="price" name="price" min="0.01" step="0.01" inputmode="decimal" placeholder="Monthly Price" value="{{ form.get('price', '') }}" required>
+              <label for="price">Monthly Price</label>
+            </div>
             <select class="form-select flex-grow-0 w-auto" id="currency" name="currency" aria-label="Currency" required>
               {% if form.get('currency') %}<option value="{{ form.get('currency') }}" selected>{{ form.get('currency') }}</option>{% endif %}
             </select>
@@ -64,14 +70,18 @@
           <div class="form-text" id="taxHint">Choose a location to set the currency.</div>
         </div>
         <div class="col-md-6">
-          <label class="form-label" for="priceDate">Date of the bill</label>
-          <input class="form-control" type="date" id="priceDate" name="price_date" min="{{ firstDate }}" max="{{ latestDate }}" value="{{ form.get('price_date', '') }}" required>
+          <div class="form-floating">
+            <input class="form-control" type="date" id="priceDate" name="price_date" min="{{ firstDate }}" max="{{ latestDate }}" placeholder="Bill Date" value="{{ form.get('price_date', '') }}" required>
+            <label for="priceDate">Bill Date</label>
+          </div>
         </div>
         <div class="col-md-6">
-          <label class="form-label" for="fee">One-time demand fee <span class="text-body-secondary">(optional)</span></label>
           <div class="input-group">
             <span class="input-group-text currency-mark">¤</span>
-            <input class="form-control" type="number" id="fee" name="fee" min="0" step="0.01" inputmode="decimal" value="{{ form.get('fee', '') }}">
+            <div class="form-floating">
+              <input class="form-control" type="number" id="fee" name="fee" min="0" step="0.01" inputmode="decimal" placeholder="One-Time Demand Fee (Optional)" value="{{ form.get('fee', '') }}">
+              <label for="fee">One-Time Demand Fee (Optional)</label>
+            </div>
           </div>
           <div class="form-text">Only if Starlink charged you a congestion or demand fee, in the same currency.</div>
         </div>
@@ -81,7 +91,7 @@
         {% include 'builders/turnstile.html' %}
       </div>
       <div class="mb-3">
-        <button type="submit" class="btn btn-primary">Add price</button>
+        <button type="submit" class="btn btn-primary">Submit</button>
       </div>
     </form>
   </div>
