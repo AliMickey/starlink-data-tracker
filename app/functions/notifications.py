@@ -2,12 +2,11 @@ from flask import (
     current_app
 )
 
-import smtplib
+import logging, smtplib
 from threading import Thread
 from email.mime.text import MIMEText
 from email.header import Header
 from email.utils import formataddr
-from email.mime.text import MIMEText
 
 def sendEmail(recipient, header, message):
     password = current_app.config['MIGADU_KEY']
@@ -20,10 +19,8 @@ def sendEmailThread(recipient, header, message, password):
     msg['From'] = formataddr((str(Header("Starlink Data Tracker", 'utf-8')), "admin@starlinktrack.com"))
     msg['To'] = recipient
     try:
-        server = smtplib.SMTP_SSL('smtp.migadu.com', 465)
-        server.login('admin@starlinktrack.com', password)
-        server.sendmail("admin@starlinktrack.com", [recipient], msg.as_string() + "\n")
-        server.quit()
-    except Exception as e:
-        print(f"Exception when sending email: {e}")
-        pass
+        with smtplib.SMTP_SSL('smtp.migadu.com', 465, timeout=30) as server:
+            server.login('admin@starlinktrack.com', password)
+            server.sendmail("admin@starlinktrack.com", [recipient], msg.as_string() + "\n")
+    except Exception:
+        logging.exception("Sending email failed")
