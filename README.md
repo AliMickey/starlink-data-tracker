@@ -14,15 +14,6 @@ https://starlinktrack.com
 ## Motivation
 The existing [spreadsheet](https://docs.google.com/spreadsheets/d/1nsdLZ34VVX1qNVlDlAErzLov-fb_ZWgpYAQJWp_W8ic) solution was cumbersome and very messy.
 
-## Deploying
-The code is built into the image, and only `instance/` (config, database, backups) and the Discord bot's `.env` are mounted. Deploy by pulling and rebuilding, for example from cron:
-
-```
-*/15 * * * * cd /home/user1/apps/starlink-data-tracker && git pull -q && docker compose up -d --build && docker image prune -f
-```
-
-The container applies database migrations when it starts and backs up the database to `instance/backups/` every night, keeping 14 days.
-
 ## Development
 - **Database changes:** add the next numbered SQL file to `app/migrations/`, and never edit one that has been applied. `flask --app app db-status` shows what's applied.
 - **Plans and prices:** `app/functions/catalog.py`.
