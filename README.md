@@ -14,6 +14,11 @@ Firmware, software, and hardware versions are collected for historical purpose. 
 ### Speedtests
 Tracking the performance of any ISP is important for accountability, we make use of Speedtest.net's services to store results from users. Data is captured via the website form, the official [Discord](https://discord.gg/Rr2u4ystEe) channel and via user submitted results via the API. (Note: Ookla has stopped providing the country code in speedtest results, so the country is looked up from the test server in Speedtest.net's public server list).
 
+### Prices
+Starlink sets residential prices by address and changes them every few months. Users report the monthly price on their bill for their plan, in their own currency, with the bill date. Each country has a map in its currency, and the worldwide map converts prices to US dollars at the exchange rate for each price's date (rates from [Exchange Rate API](https://www.exchangerate-api.com), refreshed daily by `flask update-rates`). Only the H3 hexagon around each report (about 17 km across) is stored.
+
+Plans, standard prices, tax conventions and currency formats live in `app/functions/catalog.py`. To add a plan, add it to `PLANS`; to add a type of plan that isn't tied to an address (such as Roam), add a category with `fixedLocation: False`. Locations are searched offline using [GeoNames](https://www.geonames.org) (CC BY 4.0); `scripts/build_places.py` rebuilds them.
+
 ### Network
 An easy way to check your IP address, Point of Presence and region. Complemented with a global rollout map of IPv4 & IPv6.
 

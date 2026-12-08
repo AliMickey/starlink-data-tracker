@@ -1,1 +1,2 @@
 30 3 * * * root mkdir -p /app/instance/backups && sqlite3 /app/instance/starlink.db ".backup /app/instance/backups/starlink-$(date +\%F).db" && find /app/instance/backups -name '*.db' -mtime +13 -delete
+15 1 * * * root cd /app && /usr/local/bin/python3 -m flask --app app update-rates

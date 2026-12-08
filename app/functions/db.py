@@ -2,8 +2,6 @@ import sqlite3, click, os
 from flask import current_app, g
 from flask.cli import with_appcontext
 
-from app.functions import migrations
-
 def get_db():
     if 'db' not in g:
         g.db = sqlite3.connect(
@@ -26,6 +24,8 @@ def import_db_command():
     click.echo('Imported the database.')
 
 def init_app(app):
+    from app.functions import migrations, rates
     app.teardown_appcontext(close_db)
     app.cli.add_command(import_db_command)
     migrations.init_app(app)
+    rates.init_app(app)

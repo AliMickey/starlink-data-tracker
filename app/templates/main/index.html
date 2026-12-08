@@ -11,7 +11,7 @@
     <p class="fs-3">Community maintained database for Starlink</p>
     <a class="btn btn-primary m-1" href="https://www.starlink.com/?referral=RC-138996-16190-20" target="_blank" rel="noopener noreferrer" data-umami-event="home_buy_starlink">Buy Starlink</a>
     <br><br><br><br>
-    <div class="row row-cols-2 row-cols-md-3 g-4 justify-content-center">
+    <div class="row row-cols-2 row-cols-lg-4 g-4 justify-content-center">
       <div class="col">
         <div class="card">
           <img src="{{ url_for('static', filename='img/main/firmware.jpg') }}" class="card-img img-fluid" alt="" width="1000" height="750">
@@ -23,6 +23,13 @@
         <div class="card">
           <img src="{{ url_for('static', filename='img/main/speedtests.jpg') }}" class="card-img img-fluid" alt="" width="1000" height="750">
           <div class="card-footer"><p class="fs-5"><a href="{{ url_for('speedtest.index') }}" class="stretched-link link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover">Speedtests</a></p></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <img src="{{ url_for('static', filename='img/main/prices.jpg') }}" class="card-img img-fluid" alt="" width="1000" height="750">
+          <div class="card-footer"><p class="fs-5"><a href="{{ url_for('prices.index') }}" class="stretched-link link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover">Prices</a></p></div>
         </div>
       </div>
 

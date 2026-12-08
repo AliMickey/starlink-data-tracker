@@ -1,0 +1,58 @@
+{% extends 'builders/base.html' %}
+
+{% block title %}Prices - Admin{% endblock %}
+{% set dataType = "prices" %}
+
+{% block content %}
+  <div class="col-11">
+    <h1 class="fs-2 fw-normal mb-3">Price reports</h1>
+    <p class="text-body-secondary">The 500 most recent reports, including hidden ones. Hidden reports are left out of the map, stats and table.</p>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle small">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Added (UTC)</th>
+            <th>Date of price</th>
+            <th>Area</th>
+            <th>Country</th>
+            <th>Plan</th>
+            <th class="text-end">Per month</th>
+            <th class="text-end">Fee</th>
+            <th>Location from</th>
+            <th title="Whether the report was submitted over a Starlink internet connection">Sent over Starlink</th>
+            <th>User</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for report in reports %}
+            <tr{% if report['status'] != 'visible' %} class="text-body-secondary"{% endif %}>
+              <td>{{ report['id'] }}</td>
+              <td class="text-nowrap">{{ report['date_added'][:16].replace('T', ' ') }}</td>
+              <td class="text-nowrap">{{ report['price_date'] }}</td>
+              <td>Near {{ report['area'] }}</td>
+              <td>{{ report['countryName'] }}</td>
+              <td class="text-nowrap">{{ report['planName'] }}</td>
+              <td class="text-end text-nowrap">{{ report['monthly_price']|money(report['currency'], true) }}</td>
+              <td class="text-end">{{ report['upfront_fee']|money(report['currency'], true) if report['upfront_fee'] is not none else '' }}</td>
+              <td>{{ report['location_method'] or '' }}</td>
+              <td>{% if report['on_starlink_ip'] %}Yes{% elif report['on_starlink_ip'] is none %}Unknown{% else %}No{% endif %}</td>
+              <td>{{ report['email'] or '' }}</td>
+              <td>{{ report['status']|capitalize }}</td>
+              <td>
+                <form method="POST">
+                  <input type="hidden" name="id" value="{{ report['id'] }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if report['status'] == 'visible' else 'btn-outline-secondary' }}">{{ 'Hide' if report['status'] == 'visible' else 'Show' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="13" class="text-body-secondary">No reports yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

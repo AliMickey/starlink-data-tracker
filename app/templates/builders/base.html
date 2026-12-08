@@ -38,6 +38,7 @@
                         <ul class="navbar-nav mb-2 mb-md-0">
                             <li class="nav-item"><a class="nav-link{% if dataType == 'firmware' %} active" aria-current="page{% endif %}" href="{{ url_for('firmware.index') }}">Firmware</a></li>
                             <li class="nav-item"><a class="nav-link{% if dataType == 'speedtests' %} active" aria-current="page{% endif %}" href="{{ url_for('speedtest.index') }}">Speedtests</a></li>
+                            <li class="nav-item"><a class="nav-link{% if dataType == 'prices' %} active" aria-current="page{% endif %}" href="{{ url_for('prices.index') }}">Prices</a></li>
                             <li class="nav-item"><a class="nav-link{% if dataType == 'network' %} active" aria-current="page{% endif %}" href="{{ url_for('network.index') }}">Network</a></li>
                         </ul>
                         {% if dataType == "firmware" %}
@@ -46,6 +47,9 @@
                         {% elif dataType == "speedtests" %}
                             <div class="vr d-none d-md-block mx-2 my-2"></div>
                             {% include 'builders/navigation/speedtests.html' %}
+                        {% elif dataType == "prices" %}
+                            <div class="vr d-none d-md-block mx-2 my-2"></div>
+                            {% include 'builders/navigation/prices.html' %}
                         {% endif %}
                         {% include 'builders/navigation/auth.html' %}
                     </div>

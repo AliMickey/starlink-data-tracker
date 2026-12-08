@@ -1,0 +1,295 @@
+{% extends 'builders/base.html' %}
+
+{% block title %}Prices - Add{% endblock %}
+{% set dataType = "prices" %}
+
+{% block scriptsHead %}
+  {% include 'builders/maps-head.html' %}
+{% endblock %}
+
+{% block content %}
+  <div class="col-11 col-lg-8">
+    <h1 class="fs-2 fw-normal mb-3">Add your Starlink bill</h1>
+    <p>Report the monthly price on your Starlink bill for a residential plan. Prices change every few months, so the date of the bill matters.</p>
+
+    <form method="POST" id="priceForm">
+      <h2 class="fs-5 mt-4">Where is this price for?</h2>
+      <p class="text-body-secondary mb-2">Search for your town, use your device's location, or click the map. Only the area around the point is saved, about 17 km across.</p>
+      <div class="row g-2 mb-2">
+        <div class="col position-relative">
+          <input class="form-control" type="search" id="placeSearch" placeholder="Town, e.g. Ballarat or Rolla, MO" autocomplete="off" aria-label="Search for a town" aria-controls="placeResults">
+          <div class="list-group place-results shadow" id="placeResults"></div>
+        </div>
+        <div class="col-auto">
+          <button type="button" class="btn btn-outline-secondary" id="useLocation"><i class="bi bi-crosshair me-1"></i>Use my location</button>
+        </div>
+      </div>
+      <p class="small text-body-secondary mb-2" id="locationStatus" role="status">No location chosen yet.</p>
+      <div id="pickMap" class="site-map site-map-small mb-3" role="region" aria-label="Map for choosing the location"></div>
+      <input type="hidden" name="lat" id="lat" value="{{ form.get('lat', '') }}">
+      <input type="hidden" name="lng" id="lng" value="{{ form.get('lng', '') }}">
+      <input type="hidden" name="method" id="method" value="{{ form.get('method', '') }}">
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="country">Country</label>
+          <select class="form-select" id="country" name="country" required>
+            <option value="">Choose a location first, or pick a country</option>
+            {% for code, name in countryOptions %}
+              <option value="{{ code }}" {% if form.get('country') == code %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="plan">Plan</label>
+          <select class="form-select" id="plan" name="plan" required>
+            {% for key, label in plans %}
+              <option value="{{ key }}" {% if form.get('plan', defaultPlan) == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <h2 class="fs-5 mt-4">Price</h2>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="price">Monthly price</label>
+          <div class="input-group">
+            <span class="input-group-text currency-mark">¤</span>
+            <input class="form-control" type="number" id="price" name="price" min="0.01" step="0.01" inputmode="decimal" value="{{ form.get('price', '') }}" required>
+            <select class="form-select flex-grow-0 w-auto" id="currency" name="currency" aria-label="Currency" required>
+              {% if form.get('currency') %}<option value="{{ form.get('currency') }}" selected>{{ form.get('currency') }}</option>{% endif %}
+            </select>
+          </div>
+          <div class="form-text" id="taxHint">Choose a location to set the currency.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="priceDate">Date of the bill</label>
+          <input class="form-control" type="date" id="priceDate" name="price_date" min="{{ firstDate }}" max="{{ latestDate }}" value="{{ form.get('price_date', '') }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="fee">One-time demand fee <span class="text-body-secondary">(optional)</span></label>
+          <div class="input-group">
+            <span class="input-group-text currency-mark">¤</span>
+            <input class="form-control" type="number" id="fee" name="fee" min="0" step="0.01" inputmode="decimal" value="{{ form.get('fee', '') }}">
+          </div>
+          <div class="form-text">Only if Starlink charged you a congestion or demand fee, in the same currency.</div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        {% include 'builders/turnstile.html' %}
+      </div>
+      <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Add price</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+
+{% block scriptsBody %}
+  {% include 'builders/maps-scripts.html' %}
+  <script>
+    (function () {
+      const lookupUrl = {{ url_for('prices.lookup')|tojson }};
+      const cellUrl = {{ url_for('prices.cell')|tojson }};
+      const countryInfo = {{ countryInfo|tojson }};
+      const formats = {{ formats|tojson }};
+      const lat = document.getElementById('lat');
+      const lng = document.getElementById('lng');
+      const method = document.getElementById('method');
+      const country = document.getElementById('country');
+      const currency = document.getElementById('currency');
+      const taxHint = document.getElementById('taxHint');
+      const search = document.getElementById('placeSearch');
+      const results = document.getElementById('placeResults');
+      const status = document.getElementById('locationStatus');
+      const priceDate = document.getElementById('priceDate');
+      let marker = null;
+      let pending = 0;
+      let searchTimer = null;
+      let found = [];
+      let ring = null;
+      const map = siteMaps.create('pickMap', function () { if (ring) drawArea(ring); });
+
+      if (!priceDate.value) {
+        const now = new Date();
+        priceDate.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      }
+
+      function say(text, warn) {
+        status.className = 'small mb-2 ' + (warn ? 'text-danger-emphasis' : 'text-body-secondary');
+        status.textContent = text;
+      }
+
+      function updateCurrency(keepChosen) {
+        const info = countryInfo[country.value];
+        const chosen = keepChosen ? currency.value : null;
+        currency.replaceChildren();
+        if (!info) {
+          taxHint.textContent = 'Choose a location to set the currency.';
+          document.querySelectorAll('.currency-mark').forEach(function (mark) { mark.textContent = '¤'; });
+          return;
+        }
+        info.currencies.forEach(function (code) {
+          const option = document.createElement('option');
+          option.value = code;
+          option.textContent = code;
+          currency.append(option);
+        });
+        currency.value = info.currencies.indexOf(chosen) >= 0 ? chosen : info.currencies[0];
+        updateMarks();
+        taxHint.textContent = info.taxIncluded ? 'Including tax, as shown on your bill, before any promotional discount.' : 'Before tax and any promotional discount.';
+      }
+
+      function updateMarks() {
+        const format = formats[currency.value] || {};
+        document.querySelectorAll('.currency-mark').forEach(function (mark) { mark.textContent = format.symbol ? format.symbol.trim() : currency.value; });
+      }
+
+      function drawArea(boundary) {
+        ring = boundary;
+        if (!map.styleReady) return;
+        const data = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [boundary] }, properties: {} };
+        const colour = siteMaps.palette().ramp[2];
+        if (map.getSource('area')) {
+          map.getSource('area').setData(data);
+        } else {
+          map.addSource('area', { type: 'geojson', data: data });
+          map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': colour, 'fill-opacity': 0.3 } });
+          map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': colour, 'line-width': 2 } });
+        }
+      }
+
+      function choose(latitude, longitude, how, fly, keepCountry) {
+        lat.value = latitude.toFixed(2);
+        lng.value = longitude.toFixed(2);
+        method.value = how;
+        if (!marker) {
+          marker = new maplibregl.Marker({ draggable: true, color: siteMaps.palette().ramp[3] }).setLngLat([longitude, latitude]).addTo(map);
+          marker.on('dragend', function () {
+            const point = marker.getLngLat();
+            choose(point.lat, point.lng, 'map', false);
+          });
+        } else {
+          marker.setLngLat([longitude, latitude]);
+        }
+        if (fly) map.flyTo({ center: [longitude, latitude], zoom: 8 });
+        const request = ++pending;
+        return fetch(cellUrl + '?' + new URLSearchParams({ lat: lat.value, lng: lng.value }))
+          .then(function (response) { return response.ok ? response.json() : Promise.reject(); })
+          .then(function (area) {
+            if (request !== pending) return;
+            drawArea(area.boundary);
+            if (!area.supported) {
+              say("That point doesn't look like it's near anywhere people live. Check the pin.", true);
+              return;
+            }
+            if (!keepCountry || !country.value) {
+              country.value = area.country;
+              updateCurrency();
+            }
+            say('Saved as the area near ' + area.area + ', ' + area.countryName + ', about 17 km across. Drag the pin or click the map to change it.');
+          })
+          .catch(function () {
+            if (request === pending) say("Couldn't check that location. Try again.", true);
+          });
+      }
+
+      function closeResults() {
+        results.replaceChildren();
+        found = [];
+      }
+
+      function pick(place) {
+        search.value = place.label;
+        closeResults();
+        choose(place.lat, place.lng, place.method, true);
+      }
+
+      search.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        const query = search.value.trim();
+        if (query.length < 3) {
+          closeResults();
+          return;
+        }
+        searchTimer = setTimeout(function () {
+          fetch(lookupUrl + '?' + new URLSearchParams({ q: query, country: country.value }))
+            .then(function (response) { return response.ok ? response.json() : []; })
+            .then(function (places) {
+              if (search.value.trim() !== query) return;
+              closeResults();
+              found = places;
+              if (!places.length) {
+                const none = document.createElement('div');
+                none.className = 'list-group-item text-body-secondary';
+                none.textContent = 'No match. Try a nearby town, or click the map.';
+                results.append(none);
+              }
+              places.forEach(function (place) {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'list-group-item list-group-item-action';
+                item.textContent = place.label;
+                item.addEventListener('click', function () { pick(place); });
+                results.append(item);
+              });
+            });
+        }, 300);
+      });
+
+      search.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (found.length) pick(found[0]);
+        } else if (e.key === 'Escape') {
+          closeResults();
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!results.contains(e.target) && e.target !== search) closeResults();
+      });
+
+      document.getElementById('useLocation').addEventListener('click', function () {
+        if (!navigator.geolocation) {
+          say("Your browser can't share its location. Search for a town, or click the map.", true);
+          return;
+        }
+        say('Finding your location…');
+        navigator.geolocation.getCurrentPosition(function (position) {
+          const accuracy = position.coords.accuracy;
+          choose(position.coords.latitude, position.coords.longitude, 'gps', true).then(function () {
+            if (accuracy > 20000) {
+              say(status.textContent + ' Your browser only knows your location to within about ' + Math.round(accuracy / 1000) +
+                ' km, so it may be guessing from your internet connection. Check the pin, or search for your town.', true);
+            }
+          });
+        }, function () {
+          say("Couldn't get your location. Search for a town, or click the map.", true);
+        }, { timeout: 15000, maximumAge: 600000 });
+      });
+
+      map.on('click', function (e) {
+        choose(e.lngLat.lat, e.lngLat.lng, 'map', false);
+      });
+
+      country.addEventListener('change', function () { updateCurrency(false); });
+      currency.addEventListener('change', updateMarks);
+
+      document.getElementById('priceForm').addEventListener('submit', function (e) {
+        if (!lat.value || !lng.value) {
+          e.preventDefault();
+          say('Choose where this price is for: search for a town, or click the map.', true);
+          search.focus();
+        }
+      });
+
+      updateCurrency(true);
+      if (lat.value && lng.value) {
+        choose(parseFloat(lat.value), parseFloat(lng.value), method.value || 'map', true, true);
+      }
+    })();
+  </script>
+{% endblock %}

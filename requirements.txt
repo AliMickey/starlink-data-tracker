@@ -9,6 +9,7 @@ pytz==2026.6
 pandas==3.1.2
 numpy==2.5.5
 requests==2.34.2
+h3==4.5.1
 
 # Discord Bot
 discord.py==2.7.1

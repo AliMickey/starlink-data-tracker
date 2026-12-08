@@ -44,6 +44,9 @@ def create_app(test_config=None):
     from app.views import network
     app.register_blueprint(network.bp)
 
+    from app.views import prices
+    app.register_blueprint(prices.bp)
+
     from app.views import main
     app.register_blueprint(main.bp)
     app.add_url_rule('/', endpoint='index')
@@ -55,6 +58,9 @@ def create_app(test_config=None):
     limiter.limit("2/second")(firmware.bp)
     limiter.limit("2/second")(speedtests.bp)
     limiter.limit("2/second")(network.bp)
+    limiter.limit("2/second")(prices.bp)
+    limiter.limit("10/second")(prices.lookup)
+    limiter.limit("10/second")(prices.cell)
     limiter.limit("2/second")(main.bp)
     
     return app
