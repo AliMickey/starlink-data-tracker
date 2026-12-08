@@ -16,11 +16,14 @@ bp = Blueprint('auth', __name__, url_prefix='/auth')
 @bp.before_app_request
 def load_logged_in_user():
     user_id = session.get('user_id')
-    if user_id is None:
-        g.user = None
-    else:
-        g.user = get_db().execute(
+    g.user = None
+    if user_id is not None:
+        user = get_db().execute(
             'SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
+        if user is None or session.get('session_version', 0) != user['session_version']:
+            session.clear()
+        else:
+            g.user = user
 
 # View to register a new user
 @bp.route('/register', methods=('GET', 'POST'))
@@ -85,6 +88,7 @@ def login():
         else:
             session.clear()
             session['user_id'] = user['id']
+            session['session_version'] = user['session_version']
             return redirect(url_for('main.index'))
            
     return render_template('auth/login.html')
@@ -118,11 +122,24 @@ def account():
                 db.commit()
 
         elif request.form["btn"] == "delete-user": # Delete user account
-            userId = g.user['id']
-            db.execute('DELETE FROM users WHERE id = ?', (userId,))
-            db.execute('DELETE FROM users_api_keys WHERE user_id = ?', (userId,))
-            db.execute('DELETE FROM users_password_reset WHERE user_id = ?', (userId,))
+            if request.form.get('email', '').strip().lower() != userDetails['email'].lower():
+                error = "Type your email address to confirm deleting your account"
+            else:
+                userId = g.user['id']
+                db.execute('DELETE FROM users WHERE id = ?', (userId,))
+                db.execute('DELETE FROM users_api_keys WHERE user_id = ?', (userId,))
+                db.execute('DELETE FROM users_password_reset WHERE user_id = ?', (userId,))
+                db.commit()
+                session.clear()
+                flash("Your account has been deleted", "success")
+                return redirect(url_for('main.index'))
+
+        elif request.form["btn"] == "logout-others": # End every other session for this account
+            newVersion = g.user['session_version'] + 1
+            db.execute('UPDATE users SET session_version = ? WHERE id = ?', (newVersion, g.user['id']))
             db.commit()
+            session['session_version'] = newVersion
+            flash("You have been logged out on all other devices", "success")
 
         elif request.form["btn"] == "api-key-new": # Add a new api key for user
             apiKeyName = request.form['apiKeyNewName']
@@ -191,7 +208,7 @@ def forgotPassword():
                         (str(resetKey), userID, datetime.datetime.now(datetime.UTC), False))
                     db.commit()
 
-                    sendEmail(email, "Reset password", f"Use the following link to reset your password for Starlink Data Tracker. https://starlinktrack.com/auth/reset-password/{resetKey}")
+                    sendEmail(email, "Reset password", f"Use the following link to reset your password for Starlink Data Tracker. It expires in 24 hours. https://starlinktrack.com/auth/reset-password/{resetKey}")
             
             # Generic message to prevent brute email validity checks
             message = "If the provided email exists, you will soon receive an email with instructions. Please check your spam folder. (You can only change your password twice per day)"
@@ -207,47 +224,39 @@ def forgotPassword():
 @exception_handler
 def resetPassword(resetKey):
     error = None
-    db = get_db()          
+    db = get_db()
     resetPassDetails = db.execute('SELECT user_id, datetime(date_time), activated FROM users_password_reset WHERE reset_key = ?', (resetKey,)).fetchone()
-    
-    # Check if url key is valid upon initial load
-    if request.method == 'GET':
-        if resetPassDetails and checkPasswordResetValidity(resetPassDetails[1], resetPassDetails['activated']): 
-            return render_template('auth/reset-password.html', resetKey=resetKey)
-        else:
-            error = "Either the url is no longer valid, or you are here by mistake."
-        
-        if error:
-            flash(error, "warning")
 
-    elif request.method == 'POST':
-        if resetPassDetails and checkPasswordResetValidity(resetPassDetails[1], resetPassDetails['activated']):
-            password = request.form['password']
-            passwordRepeat = request.form['passwordRepeat']
+    if not resetPassDetails or not checkPasswordResetValidity(resetPassDetails[1], resetPassDetails['activated']):
+        flash("This reset link has expired or has already been used. Request a new one below.", "warning")
+        return redirect(url_for('auth.forgotPassword'))
 
-            if not password or not passwordRepeat:
-                error = 'Password is required'
-            elif len(password) < 8:
-                error = "Password must be a minimum of 8 characters"
-            elif password != passwordRepeat:
-                error = 'Passwords do not match'
+    if request.method == 'POST':
+        password = request.form['password']
+        passwordRepeat = request.form['passwordRepeat']
 
-            if error is None:
-                db.execute(
-                    'UPDATE users SET password = ? WHERE id = ?',
-                    (generate_password_hash(password), resetPassDetails['user_id']))
-                db.execute(
-                    'UPDATE users_password_reset SET activated = 1 WHERE reset_key = ?',
-                    (resetKey,))
-                db.commit() 
-                sendEmail(db.execute('SELECT email FROM users WHERE id = ?', (resetPassDetails['user_id'],)).fetchone()[0], "Account activity", "Your password has been succesfully reset.")
-                session.clear()
-                flash("Password reset successfully", "success") 
-                return redirect(url_for('auth.login'))
-            else:
-                flash(error, "warning")
-    
-    return render_template('auth/reset-password.html', error=error)      
+        if not password or not passwordRepeat:
+            error = 'Password is required'
+        elif len(password) < 8:
+            error = "Password must be a minimum of 8 characters"
+        elif password != passwordRepeat:
+            error = 'Passwords do not match'
+
+        if error is None:
+            db.execute(
+                'UPDATE users SET password = ?, session_version = session_version + 1 WHERE id = ?',
+                (generate_password_hash(password), resetPassDetails['user_id']))
+            db.execute(
+                'UPDATE users_password_reset SET activated = 1 WHERE user_id = ?',
+                (resetPassDetails['user_id'],))
+            db.commit()
+            sendEmail(db.execute('SELECT email FROM users WHERE id = ?', (resetPassDetails['user_id'],)).fetchone()[0], "Account activity", "Your password has been succesfully reset.")
+            session.clear()
+            flash("Password reset successfully", "success")
+            return redirect(url_for('auth.login'))
+        flash(error, "warning")
+
+    return render_template('auth/reset-password.html')
     
 # View to clear session
 @bp.route('/logout')
@@ -259,13 +268,9 @@ def logout():
 # Function to check if reset password key is still valid
 @exception_handler  
 def checkPasswordResetValidity(genTime, activated):
-    generatedDateTime = datetime.datetime.strptime(genTime, "%Y-%m-%d %H:%M:%S")
-    nowDateTime = datetime.datetime.now(datetime.UTC)
-    # Calculate time period between present and key generation
-    diffSeconds = ((nowDateTime.hour * 60 + nowDateTime.minute) * 60 + nowDateTime.second) - ((generatedDateTime.hour * 60 + generatedDateTime.minute) * 60 + generatedDateTime.second)
-    if (activated == 0 and diffSeconds < 86400):
-        return True        
-    return False 
+    generatedDateTime = datetime.datetime.strptime(genTime, "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.UTC)
+    age = datetime.datetime.now(datetime.UTC) - generatedDateTime
+    return activated == 0 and datetime.timedelta(0) <= age < datetime.timedelta(hours=24)
 
 # Function to check if account verify key is still valid
 @exception_handler  
