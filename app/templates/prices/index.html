@@ -15,7 +15,7 @@
       <h2 class="fs-3 fw-normal mb-3">{{ viewName }}</h2>
       <p class="fs-5 mb-1">These are monthly bills people have reported.</p>
       <p class="text-body-secondary">Each report is shown as the area around it. Exact locations are never stored.</p>
-      <a class="btn btn-primary" href="{{ url_for('prices.add') }}">Add your price</a>
+      <a class="btn btn-primary" href="{{ url_for('prices.add') }}">Add Your Price</a>
     </div>
 
     <form method="GET" class="row justify-content-center g-3 mb-4">
@@ -47,7 +47,7 @@
               <option value="{{ key }}" {% if key == period %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
-          <label for="periodSelect">Bills from</label>
+          <label for="periodSelect">Bills From</label>
         </div>
       </div>
       <noscript><div class="col-auto"><button type="submit" class="btn btn-secondary">Apply</button></div></noscript>
@@ -87,7 +87,7 @@
 
     <div class="card shadow mb-2">
       <div class="card-body">
-        <h2 class="fs-5 text-center mb-3">Median monthly price by area{% if not view %}, in US dollars{% endif %}</h2>
+        <h2 class="fs-4 fw-normal text-center mb-3">Median Monthly Price by Area{% if not view %} (US$){% endif %}</h2>
         <div id="priceMap" class="site-map" role="region" aria-label="Map of reported prices. The same data is in the tables below."></div>
         <div id="priceLegend" class="map-legend mt-3" aria-hidden="true"></div>
         {% if not bands['thresholds'] %}<p class="small text-body-secondary text-center mt-2 mb-0">Not enough reports yet to show price bands.</p>{% endif %}
@@ -104,7 +104,7 @@
     </p>
 
     {% if summary %}
-      <h2 class="fs-4 fw-normal mb-3">By country</h2>
+      <h2 class="fs-4 fw-normal mb-3">By Country</h2>
       <div class="table-responsive mb-4">
         <table class="table table-striped table-bordered align-middle">
           <thead>
@@ -113,7 +113,7 @@
               <th class="text-end">Reports</th>
               <th class="text-end">Median</th>
               <th class="text-end">≈ US$</th>
-              <th class="text-end">Standard price</th>
+              <th class="text-end">Standard Price</th>
             </tr>
           </thead>
           <tbody>
@@ -131,18 +131,18 @@
       </div>
     {% endif %}
 
-    <h2 class="fs-4 fw-normal mb-3">Reported prices</h2>
+    <h2 class="fs-4 fw-normal mb-3">Reported Prices</h2>
     {% if recent %}
       <div class="table-responsive">
         <table class="table table-striped table-bordered align-middle">
           <thead>
             <tr>
-              <th>Date of price</th>
+              <th>Bill Date</th>
               <th>Area</th>
               {% if not view %}<th>Country</th>{% endif %}
-              <th class="text-end">Per month</th>
+              <th class="text-end">Per Month</th>
               {% if not view %}<th class="text-end">≈ US$</th>{% endif %}
-                            <th class="text-end">One-time fee</th>
+              <th class="text-end">One-Time Fee</th>
             </tr>
           </thead>
           <tbody>

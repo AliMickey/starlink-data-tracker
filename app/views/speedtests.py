@@ -160,7 +160,7 @@ def user(username):
 @login_required
 def me():
     listDict, statDict = getUserResults(g.user['id'])
-    return render_template('speedtest/user.html', title="My results", heading=g.user['email'], listDict=listDict, statDict=statDict, own=True)
+    return render_template('speedtest/user.html', title="My Results", heading=g.user['email'], listDict=listDict, statDict=statDict, own=True)
 
 def getUserResults(userId):
     db = get_db()

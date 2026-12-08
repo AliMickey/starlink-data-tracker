@@ -63,13 +63,13 @@
         <div class="modal-content">
           <form method="POST">
             <div class="modal-header">
-              <h2 class="modal-title fs-5" id="addRedditThreadLabel">Add a link to the relevant Reddit thread</h2>
+              <h2 class="modal-title fs-5" id="addRedditThreadLabel">Add a Link to the Reddit Thread</h2>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
               <p class="mb-3">Version <span class="font-monospace" id="addRedditThreadVersion"></span></p>
               <input type="hidden" name="id" id="addRedditThreadId" value="">
-              <label class="form-label" for="redditThread">Reddit thread URL</label>
+              <label class="form-label" for="redditThread">Reddit Thread URL</label>
               <input class="form-control" type="url" id="redditThread" name="redditThread" placeholder="https://www.reddit.com/r/Starlink/comments/..." required>
               <div class="form-text mb-3">Only threads from r/Starlink are accepted.</div>
               {% include 'builders/turnstile.html' %}

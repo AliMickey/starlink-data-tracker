@@ -21,7 +21,7 @@
               <div class="mb-3">
                 <div class="form-floating">
                   <input class="form-control" type="text" id="username" name="username" placeholder="Username" value="{{ userDetails['username'] or '' }}" autocomplete="off" maxlength="10" aria-describedby="usernameHelp">
-                  <label for="username">Public username (optional)</label>
+                  <label for="username">Public Username (Optional)</label>
                 </div>
                 <div class="form-text" id="usernameHelp">Gives you a public page listing your speedtests. Leave it empty to keep them private. Up to 10 characters.</div>
               </div>
@@ -53,7 +53,7 @@
           <div class="card-body">
             <form method="POST">
               <p>Logs out every other browser and device signed in to your account. You stay logged in here.</p>
-              <button type="submit" class="btn btn-outline-secondary" name="btn" value="logout-others">Log out other devices</button>
+              <button type="submit" class="btn btn-outline-secondary" name="btn" value="logout-others">Log Out Other Devices</button>
             </form>
           </div>
         </div>
@@ -117,7 +117,7 @@
                 <p>Your account details will be removed, any submitted data such as speedtest results will NOT be deleted.</p>
                 <div class="form-floating">
                   <input class="form-control" type="text" id="deleteConfirmEmail" name="email" placeholder="name@example.com" pattern="{{ userDetails['email'] }}" autocomplete="off" required>
-                  <label for="deleteConfirmEmail">Type your email address to confirm</label>
+                  <label for="deleteConfirmEmail">Type Your Email Address to Confirm</label>
                 </div>
               </div>
               <div class="modal-footer">
