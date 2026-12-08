@@ -1,5 +1,4 @@
 <ul class="navbar-nav mb-2 mb-md-0">
-    <li class="nav-item"><a class="nav-link" href="{{ url_for('prices.index') }}">Map</a></li>
     <li class="nav-item"><a class="nav-link" href="{{ url_for('prices.add') }}">Add</a></li>
     {% if g.user and g.user['role'] == 'admin' %}
         <li class="nav-item"><a class="nav-link" href="{{ url_for('prices.admin') }}">Admin</a></li>
