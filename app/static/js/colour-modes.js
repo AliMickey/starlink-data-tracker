@@ -7,8 +7,6 @@
 (() => {
   'use strict';
 
-  const themeButtonIcon = document.querySelector('#bd-theme .theme-icon-active'); // Selector for the icon on the toggle button
-
   const getStoredTheme = () => localStorage.getItem('theme');
   const setStoredTheme = theme => localStorage.setItem('theme', theme);
 
@@ -30,6 +28,10 @@
   };
 
   const updateThemeButtonIcon = (theme) => {
+    const themeButtonIcon = document.querySelector('#bd-theme .theme-icon-active');
+    if (!themeButtonIcon) {
+      return;
+    }
     switch (theme) {
       case 'light':
         themeButtonIcon.className = 'bi bi-sun-fill my-1 theme-icon-active';
@@ -76,6 +78,7 @@
   });
 
   window.addEventListener('DOMContentLoaded', () => {
+    updateThemeButtonIcon(getPreferredTheme());
     showActiveTheme(getPreferredTheme());
 
     document.querySelectorAll('[data-bs-theme-value]')
