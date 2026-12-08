@@ -1,7 +1,6 @@
 import os
 from flask import Flask
 from flask_limiter import Limiter
-from flask_mobility import Mobility
 
 from app.functions.security import getClientIp
 
@@ -44,7 +43,6 @@ def create_app(test_config=None):
     app.register_blueprint(main.bp)
     app.add_url_rule('/', endpoint='index')
 
-    Mobility(app)
     limiter = Limiter(key_func=getClientIp)
     limiter.init_app(app)
     limiter.limit("2/second")(auth.bp)
