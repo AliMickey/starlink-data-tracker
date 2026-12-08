@@ -26,7 +26,7 @@ The container applies database migrations when it starts and backs up the databa
 ## Development
 - **Database changes:** add the next numbered SQL file to `app/migrations/`, and never edit one that has been applied. `flask --app app db-status` shows what's applied.
 - **Plans and prices:** `app/functions/catalog.py`.
-- **Bundled data:** `scripts/build_places.py` (towns), `build_countries.py` (country shapes) and `build_airports.py` (PoP names) rebuild the files in `app/data/` and `app/static/other/`.
+- **Bundled data:** `python scripts/build_data.py` rebuilds the towns, country shapes and PoP names. Add `places`, `shapes` or `airports` to rebuild just one.
 
 ## Credits
 [Flask](https://flask.palletsprojects.com), [Bootstrap](https://getbootstrap.com), [MapLibre](https://maplibre.org), [OpenFreeMap](https://openfreemap.org) and [OpenStreetMap](https://www.openstreetmap.org/copyright), [GeoNames](https://www.geonames.org) (CC BY 4.0), [Natural Earth](https://www.naturalearthdata.com), [OurAirports](https://ourairports.com/data/), [Exchange Rate API](https://www.exchangerate-api.com), and Starlink's published [GeoIP](https://geoip.starlinkisp.net/feed.csv) and [PoP](https://geoip.starlinkisp.net/pops.csv) feeds.
