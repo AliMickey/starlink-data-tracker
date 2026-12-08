@@ -16,18 +16,21 @@
         <h2 class="visually-hidden">Your connection</h2>
         <div class="small text-body-secondary text-uppercase fw-semibold">IP address</div>
         <div class="connection-ip font-monospace text-break mb-3">{{ userNetwork['ip'] }}</div>
-        <div class="row row-cols-1 row-cols-sm-{{ 3 if userNetwork['isp'] == 'Starlink' else 1 }} g-3 border-top pt-1">
+        {% set columns = 3 if userNetwork['pop'] else 2 if userNetwork['isp'] == 'Starlink' else 1 %}
+        <div class="row row-cols-1 row-cols-sm-{{ columns }} g-3 border-top pt-1">
           <div class="col">
             <div class="small text-body-secondary text-uppercase fw-semibold">ISP</div>
             <div class="fs-5">{{ userNetwork['isp'] }}</div>
           </div>
           {% if userNetwork['isp'] == 'Starlink' %}
+            {% if userNetwork['pop'] %}
+              <div class="col">
+                <div class="small text-body-secondary fw-semibold">Point of Presence</div>
+                <div class="fs-5">{{ userNetwork['pop']|popPlace }}</div>
+              </div>
+            {% endif %}
             <div class="col">
-              <div class="small text-body-secondary text-uppercase fw-semibold">Point of Presence</div>
-              <div class="fs-5">{{ userNetwork['pop']|popPlace if userNetwork['pop'] else 'Unknown' }}</div>
-            </div>
-            <div class="col">
-              <div class="small text-body-secondary text-uppercase fw-semibold">Location</div>
+              <div class="small text-body-secondary fw-semibold">Location</div>
               <div class="fs-5">{{ userNetwork['location'] or 'Unknown' }}</div>
             </div>
           {% endif %}
@@ -90,7 +93,7 @@
                   <td><a href="{{ url_for('network.countryView', country=code|lower) }}">{{ report['name'] }}</a></td>
                   <td>{{ report['ipv4'] }}</td>
                   <td>{{ report['ipv6'] }}</td>
-                  <td data-search="{{ report['popSearch'] }}">{% if report['pops'] %}{{ report['pops'][:3]|join(', ') }}{% if report['pops']|length > 3 %} and {{ report['pops']|length - 3 }} more{% endif %}{% else %}Unknown{% endif %}</td>
+                  <td data-search="{{ report['popSearch'] }}">{% if report['pops'] %}{{ report['pops'][:3]|join(', ') }}{% if report['pops']|length > 3 %} and {{ report['pops']|length - 3 }} more{% endif %}{% endif %}</td>
                   <td>{{ report['reports'] }}</td>
                   <td>{{ report['firstSeen'] or 'Unknown' }}</td>
                   <td>{{ report['lastSeen'] or 'Unknown' }}</td>
