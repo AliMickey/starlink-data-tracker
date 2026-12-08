@@ -252,12 +252,3 @@ def checkPasswordResetValidity(genTime, activated):
     generatedDateTime = datetime.datetime.strptime(genTime, "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.UTC)
     age = datetime.datetime.now(datetime.UTC) - generatedDateTime
     return activated == 0 and datetime.timedelta(0) <= age < datetime.timedelta(hours=24)
-
-@exception_handler  
-def checkAccountActivationKeyValidity(userId):
-    db = get_db()
-    activationStatus = db.execute('SELECT activated FROM users WHERE id = ?', (userId,)).fetchone()
-    print(activationStatus)
-    if activationStatus:
-        return True
-    return False
