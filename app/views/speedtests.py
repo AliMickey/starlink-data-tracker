@@ -129,8 +129,9 @@ def index(region):
     elif period == "all":
         periodStart = "2019-01-01"
         periodEnd = todayDateTime
-        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%Y", [2021, 2026])
-        statDict['labels'] = "2021,2022,2023,2024,2025,2026"
+        years = range(2021, todayDateTime.year + 1)
+        statDict['current'], statsAggregate = getStats(countries, periodStart, periodEnd, "%Y", [years.start, years.stop])
+        statDict['labels'] = ",".join(str(year) for year in years)
 
     latencyData = ""
     downloadData = ""
