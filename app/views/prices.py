@@ -11,7 +11,7 @@ from app.functions.db import get_db
 from app.functions.security import turnstileVerify, getClientIp
 from app.functions import catalog, places
 from app.functions.rates import Converter, ATTRIBUTION
-from app.views.network import isStarlinkIp
+from app.functions.starlink import isStarlink
 
 bp = Blueprint('prices', __name__, url_prefix='/prices')
 
@@ -337,7 +337,7 @@ def add():
         db.execute('''INSERT INTO prices (date_added, price_date, plan, monthly_price, currency, upfront_fee, country, region, cell, location_method, on_starlink_ip, user_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
             (datetime.datetime.now(datetime.UTC).isoformat(timespec='seconds'), priceDate.isoformat(), plan, price, currency, fee,
-             country.lower(), place['region'] or None, cellId, method, isStarlinkIp(getClientIp()), g.user['id'] if g.user else None))
+             country.lower(), place['region'] or None, cellId, method, isStarlink(getClientIp()), g.user['id'] if g.user else None))
         db.commit()
         flash("Thanks, your price has been added.", "success")
         return redirect(url_for('prices.countryView', country=country.lower(), plan=plan, cell=cellId))

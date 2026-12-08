@@ -1,9 +1,7 @@
 from flask import (
     Blueprint, render_template, request
 )
-import ipaddress, pycountry, socket, re, datetime
-import pandas as pd
-from time import time
+import pycountry, datetime
 
 from app.functions.wrappers import exception_handler
 from app.functions.db import get_db
@@ -11,48 +9,26 @@ from app.functions.security import getClientIp
 from app.functions.addresses import ipBlock, ipPop
 from app.functions.places import countries, countryName
 from app.functions.pops import popCity, popPlace
+from app.functions import starlink
 
 bp = Blueprint('network', __name__, url_prefix='/network')
 
 bp.add_app_template_filter(popCity, 'popCity')
 bp.add_app_template_filter(popPlace, 'popPlace')
 
-geoip_cache = {
-    "data": None,
-    "last_updated": 0,
-}
-
-starlink_networks = {
-    "networks": [],
-    "last_updated": None,
-}
-
-# Dashboard for network page
 @bp.route('/')
 @exception_handler
 def index():
-    cloudflareIp = getClientIp()
-
-    geoIp = fetch_geoip_csv()
+    ip = getClientIp()
+    found = starlink.location(ip)
     visit = None
-
-    for index, row in geoIp.iterrows():       
-        if ipaddress.ip_address(cloudflareIp) in ipaddress.ip_network(row['subnet']): 
-            isp = "Starlink"
-            pop = ipPop(cloudflareIp)
-            
-            country = displayName(row['country'])
-            city = row['city'] if isinstance(row['city'], str) else ''
-            visit = recordBlock(cloudflareIp, row['country'], pop)
-            break
-
-        else:
-            isp = "Not Starlink"
-            pop = None
-            country = "N/A"
-            city = "N/A"
-    
-    userNetwork = {'ip': cloudflareIp, 'isp': isp, 'pop': pop, 'location': ', '.join(part for part in (city, country) if part and part != 'N/A')}
+    if found:
+        pop = starlink.popCode(ip) or ipPop(ip)
+        visit = recordBlock(ip, found['country'], pop)
+        place = ', '.join(part for part in (found['city'], displayName(found['country'])) if part)
+        userNetwork = {'ip': ip, 'isp': 'Starlink', 'pop': pop, 'location': place}
+    else:
+        userNetwork = {'ip': ip, 'isp': 'Not Starlink', 'pop': None, 'location': ''}
 
     return render_template('network/index.html', userNetwork=userNetwork, visit=visit, rollout=rolloutData())
 
@@ -132,36 +108,3 @@ def recordBlock(ip, country, pop):
         (block, protocol, country, pop, now, now))
     db.commit()
     return {'block': block, 'protocol': 'IPv6' if protocol == 'ipv6' else 'IPv4', 'country': displayName(country), 'code': country, 'pop': pop, 'new': previous is None, 'firstInCountry': isFirst}
-
-# Function to fetch geoip data
-@exception_handler
-def fetch_geoip_csv():
-    refresh_interval = 43200  # 12 hours
-
-    # Access and modify the global cache
-    global geoip_cache
-
-    current_time = time()
-
-    # Refresh cache if it's expired or not initialized
-    if geoip_cache["data"] is None or current_time - geoip_cache["last_updated"] > refresh_interval:
-        geoip_cache["data"] = pd.read_csv(
-            'https://geoip.starlinkisp.net/feed.csv',
-            names=['subnet', 'country', 'state', 'city', 'NaN'], header=None
-        )
-        geoip_cache["last_updated"] = current_time
-
-    return geoip_cache["data"]
-
-def isStarlinkIp(ip):
-    try:
-        address = ipaddress.ip_address(ip)
-        geoIp = fetch_geoip_csv()
-        if geoIp is None:
-            return None
-        if starlink_networks["last_updated"] != geoip_cache["last_updated"]:
-            starlink_networks["networks"] = [ipaddress.ip_network(subnet, strict=False) for subnet in geoIp['subnet']]
-            starlink_networks["last_updated"] = geoip_cache["last_updated"]
-        return any(address in network for network in starlink_networks["networks"])
-    except Exception:
-        return None

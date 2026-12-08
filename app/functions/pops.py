@@ -1,64 +1,42 @@
-POPS = {
-    'acklnzl1': ('Auckland', 'New Zealand'),
-    'ashnvax2': ('Ashburn', 'United States'),
-    'atlagax1': ('Atlanta', 'United States'),
-    'bgtacol1': ('Bogotá', 'Colombia'),
-    'bnssarg1': ('Buenos Aires', 'Argentina'),
-    'brseaus1': ('Brisbane', 'Australia'),
-    'chcoilx1': ('Chicago', 'United States'),
-    'chrhnzl1': ('Christchurch', 'New Zealand'),
-    'clgycan1': ('Calgary', 'Canada'),
-    'dhkabgd1': ('Dhaka', 'Bangladesh'),
-    'dkrrsen1': ('Dakar', 'Senegal'),
-    'dllstxx1': ('Dallas', 'United States'),
-    'dnvrcox1': ('Denver', 'United States'),
-    'dohaqat1': ('Doha', 'Qatar'),
-    'drwnaus1': ('Darwin', 'Australia'),
-    'frntdeu1': ('Frankfurt', 'Germany'),
-    'frtabra1': ('Fortaleza', 'Brazil'),
-    'gtmygtm1': ('Guatemala City', 'Guatemala'),
-    'jhngzaf1': ('Johannesburg', 'South Africa'),
-    'kllrmys1': ('Kuala Lumpur', 'Malaysia'),
-    'kmpauga1': ('Kampala', 'Uganda'),
-    'knsymox1': ('Kansas City', 'United States'),
-    'lgosnga1': ('Lagos', 'Nigeria'),
-    'limaper1': ('Lima', 'Peru'),
-    'lndngbr1': ('London', 'United Kingdom'),
-    'lsancax1': ('Los Angeles', 'United States'),
-    'mdrdesp1': ('Madrid', 'Spain'),
-    'mlbeaus1': ('Melbourne', 'Australia'),
-    'mlnnita1': ('Milan', 'Italy'),
-    'mmmiflx1': ('Miami', 'United States'),
-    'mnlaphl1': ('Manila', 'Philippines'),
-    'mntlcan1': ('Montreal', 'Canada'),
-    'mplsmnx1': ('Minneapolis', 'United States'),
-    'msctomn1': ('Muscat', 'Oman'),
-    'nrbiken1': ('Nairobi', 'Kenya'),
-    'nwyynyx1': ('New York', 'United States'),
-    'prthaus1': ('Perth', 'Australia'),
-    'qrtomex1': ('Querétaro', 'Mexico'),
-    'sfiabgr1': ('Sofia', 'Bulgaria'),
-    'sltyutx1': ('Salt Lake City', 'United States'),
-    'sngesgp1': ('Singapore', 'Singapore'),
-    'snjecax1': ('San Jose', 'United States'),
-    'sntochl1': ('Santiago', 'Chile'),
-    'splobra1': ('São Paulo', 'Brazil'),
-    'stcmswe1': ('Stockholm', 'Sweden'),
-    'sttlwax1': ('Seattle', 'United States'),
-    'sydyaus1': ('Sydney', 'Australia'),
-    'tkyojpn1': ('Tokyo', 'Japan'),
-    'tmpeazx1': ('Tempe', 'United States'),
-    'trnocan1': ('Toronto', 'Canada'),
-    'wrswpol1': ('Warsaw', 'Poland'),
+import csv, gzip, os
+from functools import lru_cache
+
+from app.functions import starlink
+from app.functions.places import DATA_DIR, countryName
+
+CORRECTIONS = {
+    'ebb': ('Kampala', 'UG'),
+    'iad': ('Ashburn', 'US'),
+    'jkt': ('Jakarta', 'ID'),
+    'kul': ('Kuala Lumpur', 'MY'),
+    'mct': ('Muscat', 'OM'),
+    'mxp': ('Milan', 'IT'),
+    'nrt': ('Tokyo', 'JP'),
+    'pvu': ('Salt Lake City', 'US'),
 }
 
 
+@lru_cache(maxsize=1)
+def airports():
+    with gzip.open(os.path.join(DATA_DIR, 'airports.csv.gz'), 'rt', encoding='utf-8', newline='') as f:
+        reader = csv.reader(f)
+        next(reader)
+        return {code: (city, country) for code, city, country in reader}
+
+
+def popLocation(code):
+    airport = starlink.popAirport(code) if code else ''
+    return CORRECTIONS.get(airport) or airports().get(airport)
+
+
 def popCity(code):
-    return POPS[code][0] if code in POPS else code
+    found = popLocation(code)
+    return found[0] if found else code
 
 
 def popPlace(code):
-    if code not in POPS:
+    found = popLocation(code)
+    if not found:
         return code
-    city, country = POPS[code]
+    city, country = found[0], countryName(found[1])
     return city if city == country else f'{city}, {country}'
