@@ -1,4 +1,4 @@
-import discord, os, re, requests
+import asyncio, discord, os, re, requests
 from dotenv import load_dotenv
 from discord.ext import commands
 
@@ -22,7 +22,7 @@ async def on_message(message):
     if message.channel.id == speedtestChannelID:
         messageData = str(message.content)
         if re.search('https://www.speedtest.net', messageData): # Only submit messages that contain speedtest results to minimise API usage.
-            r = requests.post(url = "https://starlinktrack.com/speedtests/add", data = {'api-key': apiKey, 'discord-user-id': message.author.id, 'urls': messageData})
+            r = await asyncio.to_thread(requests.post, "https://starlinktrack.com/speedtests/add", data={'api-key': apiKey, 'discord-user-id': message.author.id, 'urls': messageData}, timeout=120)
             await message.reply(r.text)
 
 bot.run(discordToken)
