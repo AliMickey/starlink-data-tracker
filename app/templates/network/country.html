@@ -8,13 +8,15 @@
 {% endblock %}
 
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-3">Starlink Network</h1>
-    <h2 class="fs-3 fw-normal mb-0">{{ name }}</h2>
-    <p class="fs-5"><a href="{{ url_for('network.index') }}">All countries</a></p>
+  <div class="col-11">
+    <div class="text-center mb-4">
+      <h1 class="fs-1 fw-bold mb-1">Starlink Network</h1>
+      <h2 class="fs-4 fw-normal mb-1">{{ name }}</h2>
+      <p class="mb-0"><a class="text-decoration-none" href="{{ url_for('network.index') }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>All Countries</a></p>
+    </div>
 
     {% if blocks %}
-      <div class="row row-cols-2 row-cols-md-5 mb-5 g-4">
+      <div class="row row-cols-2 row-cols-md-5 mb-5 g-4 text-center">
         {% for label, value in [('IPv4 Blocks', summary['ipv4']), ('IPv6 Blocks', summary['ipv6']), ('PoPs', pops|length), ('Reports', summary['reports']), ('Last Seen', summary['lastSeen'] or 'Unknown')] %}
           <div class="col">
             <div class="card shadow h-100"><div class="card-body">
@@ -25,11 +27,11 @@
         {% endfor %}
       </div>
 
-      <div class="mb-5">
+      <section class="mb-5">
         <h2 class="fs-4 fw-normal mb-3">PoPs</h2>
         {% if pops %}
           <div class="table-responsive">
-            <table id="popTable" class="table table-striped table-bordered">
+            <table id="popTable" class="table table-striped table-bordered align-middle">
               <thead>
                 <tr>
                   <th>PoP</th>
@@ -55,12 +57,12 @@
         {% else %}
           <p class="text-body-secondary">No PoPs recorded yet.</p>
         {% endif %}
-      </div>
+      </section>
 
-      <div class="mb-5">
+      <section class="mb-5">
         <h2 class="fs-4 fw-normal mb-3">Blocks</h2>
         <div class="table-responsive">
-          <table id="blockTable" class="table table-striped table-bordered">
+          <table id="blockTable" class="table table-striped table-bordered align-middle">
             <thead>
               <tr>
                 <th>Block</th>
@@ -86,9 +88,9 @@
           </table>
         </div>
         <p class="small text-body-secondary">Blocks are /24 (IPv4) or /48 (IPv6) ranges; full addresses aren't stored. A report is a block seen on a given day. A PoP is where Starlink connects to the internet.</p>
-      </div>
+      </section>
     {% else %}
-      <p class="text-body-secondary mt-4">No reports from {{ name }} yet.</p>
+      <p class="text-body-secondary text-center">No reports from {{ name }} yet.</p>
     {% endif %}
   </div>
 {% endblock %}

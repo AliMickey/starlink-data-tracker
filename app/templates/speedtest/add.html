@@ -3,28 +3,19 @@
 {% block title %}Speedtests - Add{% endblock %}
 {% set dataType = "speedtests" %}
 
-{% block scriptsHead %}
-{% endblock %}
-
 {% block content %}
-  <div class="col-md-4">
-    <h1 class="fs-2 fw-normal mb-3">Add Speedtest Result</h1>
-    <p class="fs-6">You can run a speedtest at <a href="https://speedtest.net" target="_blank" rel="noopener noreferrer">speedtest.net</a></p>
-    <p class="fs-6">Please do NOT cherry pick your results. Ensure to add any/all results to reduce bias. You may submit up to 5 results at a time by separating them with a comma.</p>
-    <br>
+  <div class="col-11 col-md-6 col-lg-4">
+    <h1 class="fs-1 fw-bold mb-3">Add Speedtest Results</h1>
+    <p>Run a test at <a href="https://www.speedtest.net" target="_blank" rel="noopener noreferrer">Speedtest.net</a> over Starlink, then paste the link to the result here.</p>
+    <p class="mb-4">Add every result, not just your best ones, so the figures stay fair. You can add up to 5 at once, separated by commas.</p>
     <form method="POST" id="addSpeedTestForm">
       <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="urls" name="urls" placeholder="https://speedtest.net/result/" required>
-        <label for="urls">URL</label>
+        <input type="text" class="form-control" id="urls" name="urls" placeholder="https://www.speedtest.net/result/" required>
+        <label for="urls">Result Links</label>
       </div>
       <input type="text" id="source" name="source" value="website-official" hidden>
       {% include 'builders/turnstile.html' %}
-      <div class="mb-3">
-        <button type="submit" class="btn btn-primary" name="btn" value="addSpeedtest">Submit</button>
-      </div>
+      <button type="submit" class="btn btn-primary" name="btn" value="addSpeedtest">Add Results</button>
     </form>
   </div>
-{% endblock %}
-
-{% block scriptsBody %}
 {% endblock %}

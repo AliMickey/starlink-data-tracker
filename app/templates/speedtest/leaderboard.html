@@ -3,45 +3,40 @@
 {% block title %}Speedtests - Leaderboard{% endblock %}
 {% set dataType = "speedtests" %}
 
-{% block scriptsHead %}
-{% endblock %}
-
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-3">Starlink Speedtests</h1>
-    <p class="fs-3">Leaderboard</p>
-    <br><br>
+  <div class="col-11">
+    <div class="text-center mb-5">
+      <h1 class="fs-1 fw-bold mb-1">Starlink Speedtests</h1>
+      <h2 class="fs-4 fw-normal mb-1">Leaderboard</h2>
+      <p class="text-body-secondary mb-0">The best results ever submitted</p>
+    </div>
 
-    {% for metric, unit in {'latency': 'ms', 'download': 'Mbps', 'upload': 'Mbps'}.items() %}
-      <h2 class="fs-2 fw-normal mb-3">{{ metric.capitalize() }}</h2>
-      <div class="row row-cols-1 row-cols-md-3 g-4">
-        {% for entry in statDict[metric] %}
-          <div class="col">
-            <div class="card shadow h-100">
-              <div class="card-body">
-                <h3 class="card-title fs-3">{{ entry[metric] }} {{ unit }}</h3>
-                <div class="row">
-                  <div class="col">
-                    <p class="card-text"><img src="{{ url_for('static', filename='img/speedtest/leaderboard-' + loop.index|string + '.png') }}" alt="Rank {{ loop.index }} medal" width="110" height="103" loading="lazy"></p>
-                  </div>
-                  <div class="col">
-                    <p class="card-text"><a href="{{ url_for('speedtest.index', country=entry['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ entry['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ entry['country'].upper() }}</a></p>
-                    <br>
-                    <p class="card-text"><a href="{{ entry['url'] }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none"><img src="{{ url_for('static', filename='img/speedtest.png') }}" alt="" width="30" height="30" loading="lazy"> View result</a></p>
+    {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
+      <section class="mb-5">
+        <h2 class="fs-4 fw-normal mb-3">{{ 'Lowest Latency' if metric == 'latency' else 'Fastest ' + metric.capitalize() }}</h2>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+          {% for entry in statDict[metric] %}
+            <div class="col">
+              <div class="card shadow h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                  <img src="{{ url_for('static', filename='img/speedtest/leaderboard-' + loop.index|string + '.png') }}" alt="Rank {{ loop.index }}" width="64" height="60" loading="lazy">
+                  <div>
+                    <div class="small text-body-secondary fw-semibold">{{ entry['date'] }}</div>
+                    <div class="fs-3">{{ entry[metric] }} <span class="stat-unit">{{ unit }}</span></div>
+                    <div class="small">
+                      <a class="text-decoration-none" href="{{ url_for('speedtest.index', country=entry['country']) }}"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ entry['country'].upper() }}.svg" alt="" width="20" height="20" loading="lazy" class="flag-icon"> {{ entry['countryName'] }}</a>
+                      <span class="text-body-secondary mx-1">·</span>
+                      <a class="text-decoration-none" href="{{ entry['url'] }}" target="_blank" rel="noopener noreferrer">View Result</a>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        {% else %}
-          <p class="text-body-secondary">No results yet.</p>
-        {% endfor %}
-      </div>
-      <br><br><br>
+          {% else %}
+            <p class="text-body-secondary">No results yet.</p>
+          {% endfor %}
+        </div>
+      </section>
     {% endfor %}
-
   </div>
-{% endblock %}
-
-{% block scriptsBody %}
 {% endblock %}

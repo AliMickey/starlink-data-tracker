@@ -3,10 +3,9 @@
 {% block title %}Register{% endblock %}
 
 {% block content %}
-  <div class="col-md-4">
-    <h1 class="fs-2 fw-normal mb-3">Register</h1>
-    <a class="btn btn-primary m-1" href="https://www.starlink.com/?referral=RC-138996-16190-20" target="_blank" rel="noopener noreferrer" data-umami-event="register_buy_starlink">Buy Starlink</a>
-    <br><br>
+  <div class="col-11 col-md-6 col-lg-4">
+    <h1 class="fs-1 fw-bold mb-3">Register</h1>
+    <a class="btn btn-primary mb-4" href="https://www.starlink.com/?referral=RC-138996-16190-20" target="_blank" rel="noopener noreferrer" data-umami-event="register_buy_starlink">Buy Starlink</a>
     <form method="POST">
       <div class="form-floating mb-3">
         <input class="form-control" type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email" required>
@@ -23,13 +22,9 @@
         <input class="form-control" type="password" id="passwordRepeat" name="passwordRepeat" placeholder="Password Repeat" autocomplete="new-password" minlength="8" required>
         <label for="passwordRepeat">Repeat Password</label>
       </div>
+      <p class="mb-3">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
       {% include 'builders/turnstile.html' %}
-      <div class="row mb-3">
-        <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log In</a></p>
-      </div>
-      <div class="mb-3">
-        <button type="submit" class="btn btn-primary">Submit</button>
-      </div>
+      <button type="submit" class="btn btn-primary">Register</button>
     </form>
   </div>
 {% endblock %}

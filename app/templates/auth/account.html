@@ -3,13 +3,13 @@
 {% block title %}Account{% endblock %}
 
 {% block content %}
-  <div class="col-10">
-    <h1 class="fs-2 fw-normal mb-3">Account</h1>
+  <div class="col-11">
+    <h1 class="fs-1 fw-bold mb-4">Account</h1>
     <div class="row row-cols-1 row-cols-md-2">
       <div class="col">
         <div class="card shadow mb-3">
           <div class="card-header">
-            User settings
+            User Settings
           </div>
           <div class="card-body">
             <form method="POST">
@@ -38,9 +38,9 @@
                 <label for="timezone">Time Zone</label>
               </div>
 
-              <div class="col mb-3">
-                <button type="submit" class="btn btn-primary" name="btn" value="user">Submit</button>
-                <button type="button" class="btn btn-danger float-end" data-bs-toggle="modal" data-bs-target="#deleteUserModal">Delete User</button>
+              <div class="d-flex justify-content-between">
+                <button type="submit" class="btn btn-primary" name="btn" value="user">Save</button>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteUserModal">Delete Account</button>
               </div>
             </form>
           </div>
@@ -96,9 +96,7 @@
                 <input class="form-control" type="text" id="discordId" name="discordId" placeholder="Discord ID" value="{{ userDetails['discord_id'] }}" autocomplete="off" inputmode="numeric">
                 <label for="discordId">Discord ID</label>
               </div>
-              <div class="mb-3">
-                <button type="submit" class="btn btn-primary" name="btn" value="speedtest">Submit</button>
-              </div>
+              <button type="submit" class="btn btn-primary" name="btn" value="speedtest">Save</button>
             </form>
           </div>
         </div>
@@ -109,7 +107,7 @@
           <form method="POST">
             <div class="modal-content">
               <div class="modal-header">
-                <h2 class="modal-title fs-5" id="deleteUserModalLabel">Delete User</h2>
+                <h2 class="modal-title fs-4 fw-normal" id="deleteUserModalLabel">Delete Account</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
               <div class="modal-body">
@@ -121,8 +119,8 @@
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="submit" class="btn btn-danger" name="btn" value="delete-user">Delete</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger" name="btn" value="delete-user">Delete Account</button>
               </div>
             </div>
           </form>

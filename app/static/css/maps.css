@@ -1,3 +1,11 @@
+.maplibregl-map {
+  font-family: var(--bs-body-font-family);
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 0.875rem;
+}
+
 .site-map {
   width: 100%;
   height: clamp(320px, 60vh, 620px);
@@ -34,10 +42,6 @@
 
 .connection-card {
   max-width: 48rem;
-}
-
-.connection-ip {
-  font-size: clamp(0.8rem, 3.2vw, 1.25rem);
 }
 
 .site-map-small {

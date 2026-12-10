@@ -9,29 +9,31 @@
 {% endblock %}
 
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-3">Starlink Network</h1>
-    <div class="card shadow mx-auto mb-5 connection-card">
+  <div class="col-11">
+    <div class="text-center mb-4">
+      <h1 class="fs-1 fw-bold mb-0">Starlink Network</h1>
+    </div>
+    <div class="card shadow mx-auto mb-5 text-center connection-card">
       <div class="card-body">
         <h2 class="visually-hidden">Your Connection</h2>
         <div class="small text-body-secondary fw-semibold">IP Address</div>
-        <div class="connection-ip font-monospace text-break mb-3">{{ userNetwork['ip'] }}</div>
+        <div class="fs-3 font-monospace text-break mb-3">{{ userNetwork['ip'] }}</div>
         {% set columns = 3 if userNetwork['pop'] else 2 if userNetwork['isp'] == 'Starlink' else 1 %}
         <div class="row row-cols-1 row-cols-sm-{{ columns }} g-3 border-top pt-1">
           <div class="col">
             <div class="small text-body-secondary fw-semibold">ISP</div>
-            <div class="fs-5">{{ userNetwork['isp'] }}</div>
+            <div class="fs-3">{{ userNetwork['isp'] }}</div>
           </div>
           {% if userNetwork['isp'] == 'Starlink' %}
             {% if userNetwork['pop'] %}
               <div class="col">
                 <div class="small text-body-secondary fw-semibold">Point of Presence</div>
-                <div class="fs-5">{{ userNetwork['pop']|popPlace }}</div>
+                <div class="fs-3">{{ userNetwork['pop']|popPlace }}</div>
               </div>
             {% endif %}
             <div class="col">
               <div class="small text-body-secondary fw-semibold">Location</div>
-              <div class="fs-5">{{ userNetwork['location'] or 'Unknown' }}</div>
+              <div class="fs-3">{{ userNetwork['location'] or 'Unknown' }}</div>
             </div>
           {% endif %}
         </div>
@@ -56,9 +58,9 @@
       </div>
     </div>
 
-    <div class="mb-5">
+    <section class="mb-5">
       <h2 class="fs-4 fw-normal mb-1">IPv4 and IPv6 Rollout</h2>
-      <p class="text-body-secondary">Seen by visitors on Starlink</p>
+      <p class="text-body-secondary mb-3">Seen by visitors on Starlink</p>
       <div id="rolloutFrame" class="map-frame">
         <div class="btn-group mb-3" role="group" aria-label="What the map shows">
           <input type="radio" class="btn-check" name="mapView" id="viewProtocol" value="protocol" autocomplete="off" checked>
@@ -69,13 +71,13 @@
         <div id="rolloutMap" class="site-map world-map" role="region" aria-label="Map of countries with Starlink address reports. The same data is in the table below."></div>
         <div id="rolloutLegend" class="map-legend mt-3" aria-hidden="true"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="mb-5">
+    <section class="mb-5">
       <h2 class="fs-4 fw-normal mb-3">Countries</h2>
       {% if rollout %}
         <div class="table-responsive">
-          <table id="rolloutTable" class="table table-striped table-bordered">
+          <table id="rolloutTable" class="table table-striped table-bordered align-middle">
             <thead>
               <tr>
                 <th>Country</th>
@@ -90,7 +92,7 @@
             <tbody>
               {% for code, report in rollout.items() %}
                 <tr>
-                  <td><a href="{{ url_for('network.countryView', country=code|lower) }}">{{ report['name'] }}</a></td>
+                  <td><a class="text-decoration-none" href="{{ url_for('network.countryView', country=code|lower) }}">{{ report['name'] }}</a></td>
                   <td>{{ report['ipv4'] }}</td>
                   <td>{{ report['ipv6'] }}</td>
                   <td data-search="{{ report['popSearch'] }}">{% if report['pops'] %}{{ report['pops'][:3]|join(', ') }}{% if report['pops']|length > 3 %} and {{ report['pops']|length - 3 }} more{% endif %}{% endif %}</td>
@@ -103,10 +105,10 @@
           </table>
         </div>
       {% else %}
-        <p class="text-center text-body-secondary">No reports yet.</p>
+        <p class="text-body-secondary">No reports yet.</p>
       {% endif %}
       <p class="small text-body-secondary">Blocks are /24 (IPv4) or /48 (IPv6) ranges; full addresses aren't stored. A report is a block seen on a given day. A PoP is where Starlink connects to the internet.</p>
-    </div>
+    </section>
   </div>
 {% endblock %}
 

@@ -2,75 +2,66 @@
 
 {% block title %}Info{% endblock %}
 
-{% block scriptsHead %}
-{% endblock %}
-
 {% block content %}
   <div class="col-11 col-md-9">
-    <div class="row mb-3" id="information">
-      <h1 class="fs-2 fw-normal border-bottom mb-3">Information</h1>
-      <p>This website collects information on various Starlink services. Starlink does not provide this information themselves, this is crowdsourced data.<br>Any information here is not authoritative and could be incorrect.</p>
-      <p class="card-text">Download a dump of the firmware database <a href="{{ url_for('main.database') }}" target="_blank" rel="noopener noreferrer">here</a></p>
+    <section class="mb-5" id="information">
+      <h1 class="fs-1 fw-bold mb-3">Information</h1>
+      <p>This website collects information on various Starlink services. Starlink does not provide this information themselves, this is crowdsourced data. Any information here is not authoritative and could be incorrect.</p>
+      <p class="mb-0"><a href="{{ url_for('main.database') }}" target="_blank" rel="noopener noreferrer">Download the firmware database</a></p>
+    </section>
 
-      <div class="mb-3">
-        <h2 class="fs-4 fw-normal mb-3">Firmware</h2>
-        <p>Firmware, software, and hardware versions are collected for historical purpose.</p>
-        <p>Feel free to add new firmware versions. Please do not vandalize.</p>
-      </div>
+    <section class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Firmware</h2>
+      <p>Firmware, software, and hardware versions are collected for historical purpose.</p>
+      <p class="mb-0">Feel free to add new firmware versions. Please do not vandalize.</p>
+    </section>
 
-      <div class="mb-3">
-        <h2 class="fs-4 fw-normal mb-3">Speedtests</h2>
-        <p>Speedtest results are collected via the online form, the Starlink Discord and the provided scripts.</p>
-        <p>Reliably distinguishing service types (residential, business, etc.) is not possible, as such statistics represent the overall Starlink network.</p>
-        <p>Feel free to add new speedtest results.</p>
-      </div>
+    <section class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Speedtests</h2>
+      <p>Speedtest results are collected via the online form, the Starlink Discord and the provided scripts.</p>
+      <p>Reliably distinguishing service types (residential, business, etc.) is not possible, as such statistics represent the overall Starlink network.</p>
+      <p class="mb-0">Feel free to add new speedtest results.</p>
+    </section>
 
-      <div class="mb-3">
-        <h2 class="fs-4 fw-normal mb-3">Prices</h2>
-        <p>Starlink sets residential prices by address. People report the monthly price on their bill for their plan, in their own currency, with the date of the bill. Each country's map shows the median for each area in its currency, and the worldwide map converts everything to US dollars at that day's exchange rate.</p>
-        <p>Only the area around each report is stored, never the exact location. Town search uses data from <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0).</p>
-      </div>
+    <section class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Prices</h2>
+      <p>Starlink sets residential prices by address. People report the monthly price on their bill for their plan, in their own currency, with the date of the bill. Each country's map shows the median for each area in its currency, and the worldwide map converts everything to US dollars at that day's exchange rate.</p>
+      <p class="mb-0">Only the area around each report is stored, never the exact location. Town search uses data from <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0).</p>
+    </section>
 
-      <div class="mb-3">
-        <h2 class="fs-4 fw-normal mb-3">Network</h2>
-        <p>Visits to the Network page over a Starlink connection add the visitor's address block (never the full IP address), its country and its Point of Presence to a community map of where IPv4 and IPv6 have been seen.</p>
-      </div>
-    </div>
+    <section class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Network</h2>
+      <p class="mb-0">Visits to the Network page over a Starlink connection add the visitor's address block (never the full IP address), its country and its Point of Presence to a community map of where IPv4 and IPv6 have been seen.</p>
+    </section>
 
-    <div class="row mb-3" id="contact">
-      <h2 class="fs-2 fw-normal border-bottom mb-3">Contact</h2>
-      <p>NOTE: We are not related to official Starlink, do not send us personal information or ask for customer support.</p>
-      <p>For any inquiries (feedback, bugs, incorrect information), contact us by sending an email to 'admin@starlinktrack.com'</p>
-      <p>Please consider donating (any amount is appreciated), it helps to pay server costs.</p>
-      <p><a class="text-decoration-none" href="https://github.com/sponsors/AliMickey" target="_blank" rel="noopener noreferrer">Github Sponsors</a></p>
-      <p><a class="text-decoration-none" href="https://ko-fi.com/alimicky" target="_blank" rel="noopener noreferrer">Ko-Fi</a></p>
-    </div>
+    <section class="mb-5" id="contact">
+      <h2 class="fs-4 fw-normal mb-3">Contact</h2>
+      <p>We are not related to official Starlink. Please do not send us personal information or ask for customer support.</p>
+      <p>For any inquiries (feedback, bugs, incorrect information), email <a href="mailto:admin@starlinktrack.com">admin@starlinktrack.com</a>.</p>
+      <p>Please consider donating (any amount is appreciated), it helps to pay server costs:</p>
+      <ul class="mb-0">
+        <li><a href="https://github.com/sponsors/AliMickey" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a></li>
+        <li><a href="https://ko-fi.com/alimicky" target="_blank" rel="noopener noreferrer">Ko-fi</a></li>
+      </ul>
+    </section>
 
-    <div class="row mb-3" id="links">
-      <h2 class="fs-2 fw-normal border-bottom mb-3">Useful Links</h2>
-      <div class="row p-2 row-cols-1 row-cols-md-2">
-        <div class="feature col">
-          <div class="feature-icon">
-            <img src="{{ url_for('static', filename='img/logos/reddit.png') }}" alt="" width="75" height="75" loading="lazy">
+    <section class="mb-5" id="links">
+      <h2 class="fs-4 fw-normal mb-3">Useful Links</h2>
+      <div class="row row-cols-1 row-cols-md-2 g-4">
+        {% for logo, width, height, title, url, text in [
+          ('reddit', 75, 75, 'Starlink Subreddit', 'https://www.reddit.com/r/Starlink', 'News, images/videos and discussions related to Starlink. Discuss new versions here.'),
+          ('discord', 75, 75, 'Starlink Discord', 'https://discord.gg/Rr2u4ystEe', 'A place to chat about Starlink news as a secondary resource to the subreddit.'),
+          ('starlink-logo', 75, 76, 'Starlink Availability Map', 'https://starlink.com/map', 'Official availability map provided by Starlink.')
+        ] %}
+          <div class="col d-flex gap-3">
+            <img src="{{ url_for('static', filename='img/logos/' + logo + '.png') }}" alt="" width="48" height="{{ (48 * height / width)|round|int }}" loading="lazy">
+            <div>
+              <h3 class="fs-6 fw-semibold mb-1"><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ title }}</a></h3>
+              <p class="mb-0">{{ text }}</p>
+            </div>
           </div>
-          <h3 class="fs-2"><a class="text-decoration-none" href="https://www.reddit.com/r/Starlink" target="_blank" rel="noopener noreferrer">Starlink Subreddit</a></h3>
-          <p>News, images/videos and discussions related to Starlink. Discuss new versions here.</p>
-        </div>
-        <div class="feature col">
-          <div class="feature-icon">
-            <img src="{{ url_for('static', filename='img/logos/discord.png') }}" alt="" width="75" height="75" loading="lazy">
-          </div>
-          <h3 class="fs-2"><a class="text-decoration-none" href="https://discord.gg/Rr2u4ystEe" target="_blank" rel="noopener noreferrer">Starlink Discord</a></h3>
-          <p>A place to chat about Starlink news as a secondary resource to the subreddit.</p>
-        </div>
-        <div class="feature col">
-          <div class="feature-icon">
-            <img src="{{ url_for('static', filename='img/logos/starlink-logo.png') }}" alt="" width="75" height="76" loading="lazy">
-          </div>
-          <h3 class="fs-2"><a class="text-decoration-none" href="https://starlink.com/map" target="_blank" rel="noopener noreferrer">Starlink Availability Map</a></h3>
-          <p>Official availability map provided by Starlink.</p>
-        </div>
+        {% endfor %}
       </div>
-    </div>
+    </section>
   </div>
 {% endblock %}

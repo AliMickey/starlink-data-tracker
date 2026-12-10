@@ -9,7 +9,7 @@
 
 {% block content %}
   <div class="col-11 col-lg-8">
-    <h1 class="fs-2 fw-normal mb-3">Add Your Starlink Bill</h1>
+    <h1 class="fs-1 fw-bold mb-3">Add Your Starlink Bill</h1>
     <p>Report the monthly price on your Starlink bill for a residential plan. Prices change every few months, so the date of the bill matters.</p>
 
     <form method="POST" id="priceForm">
@@ -90,9 +90,7 @@
       <div class="mt-4">
         {% include 'builders/turnstile.html' %}
       </div>
-      <div class="mb-3">
-        <button type="submit" class="btn btn-primary">Submit</button>
-      </div>
+      <button type="submit" class="btn btn-primary">Add Price</button>
     </form>
   </div>
 {% endblock %}

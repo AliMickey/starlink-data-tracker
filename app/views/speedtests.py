@@ -18,7 +18,6 @@ def index():
     if selected == 'all' or selected not in data['areas']:
         selected = ''
     names = {code: displayName(code.upper()) for code in data['areas'] if code != 'all'}
-
     return render_template('speedtest/index.html', data=data, names=names, selected=selected)
 
 @bp.route('/region/<string:region>', methods = ['GET'])
@@ -47,7 +46,7 @@ def me():
 def resultList(rows):
     listDict = {}
     for id, url, date_run, country, latency, download, upload in rows:
-        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
+        listDict[id] = {'url': url, 'dateRun': date_run, 'country': country, 'countryName': displayName(country.upper()), 'latency': latency, 'download': f'{download / 1000:.1f}', 'upload': f'{upload / 1000:.1f}'}
     return listDict
 
 def getUserResults(userId):
@@ -83,7 +82,8 @@ def leaderboard():
         statDict['latency'].append({
             'latency': result[0], 
             'url': result[1], 
-            'country': result[2], 
+            'country': result[2],
+            'countryName': displayName(result[2].upper()),
             'date': datetime.datetime.fromisoformat(str(result[3])).date().strftime("%Y-%m-%d")
         })
 
@@ -91,7 +91,8 @@ def leaderboard():
         statDict['download'].append({
             'download': f'{result[0]/1000:.2f}', 
             'url': result[1], 
-            'country': result[2], 
+            'country': result[2],
+            'countryName': displayName(result[2].upper()),
             'date': datetime.datetime.fromisoformat(str(result[3])).date().strftime("%Y-%m-%d")
         })
 
@@ -99,7 +100,8 @@ def leaderboard():
         statDict['upload'].append({
             'upload': f'{result[0]/1000:.2f}', 
             'url': result[1], 
-            'country': result[2], 
+            'country': result[2],
+            'countryName': displayName(result[2].upper()),
             'date': datetime.datetime.fromisoformat(str(result[3])).date().strftime("%Y-%m-%d")
         })
         

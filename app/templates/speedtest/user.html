@@ -5,107 +5,85 @@
 
 {% block scriptsHead %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap5.min.css') }}">
-  <script>
-    $(document).ready(function() {
-      $('#dataTable').DataTable({
-        "searching": true,
-        "ordering": true,
-        "order": [0, "desc"],
-        "paging":  true,
-        "pagingType": "simple",
-        "lengthMenu": [ 10, 25, 50, 100 ],
-        "info": true,
-        "stateSave": false,
-        "columnDefs": [{ "targets": "_all", "className": "dt-center" }]
-      });
-    });
-  </script>
 {% endblock %}
 
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-3">Starlink Speedtests</h1>
-    <h2 class="fs-3 fw-normal mb-0">{{ heading }}</h2>
-    <p class="fs-5">{{ statDict['count'] }} results</p>
-    {% if own %}
-      <p class="text-body-secondary">
-        {% if g.user['username'] %}
-          Your public page: <a href="{{ url_for('speedtest.user', username=g.user['username']) }}">{{ url_for('speedtest.user', username=g.user['username'], _external=True) }}</a>
-        {% else %}
-          Only you can see this page. Set a public username on your <a href="{{ url_for('auth.account') }}">Account</a> page to share your results.
-        {% endif %}
-      </p>
-    {% endif %}
+  <div class="col-11">
+    <div class="text-center mb-4">
+      <h1 class="fs-1 fw-bold mb-1">Starlink Speedtests</h1>
+      <h2 class="fs-4 fw-normal mb-1">{{ heading }}</h2>
+      <p class="text-body-secondary mb-0">{{ statDict['count'] }} {{ 'result' if statDict['count'] == 1 else 'results' }}</p>
+      {% if own %}
+        <p class="text-body-secondary mt-1 mb-0">
+          {% if g.user['username'] %}
+            Your public page: <a href="{{ url_for('speedtest.user', username=g.user['username']) }}">{{ url_for('speedtest.user', username=g.user['username'], _external=True) }}</a>
+          {% else %}
+            Only you can see this page. Set a public username on your <a href="{{ url_for('auth.account') }}">Account</a> page to share your results.
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
 
-    <br><br>
-    <div class="row row-cols-1 row-cols-md-3 mb-3 g-4" id="statsText">
+    <div class="row row-cols-1 row-cols-md-3 g-4 mb-5 text-center">
       {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
-      {% set stat = statDict[metric] %}
-      <div class="col">
-        <div class="card shadow h-100">
-          <div class="card-body">
-            <h3 class="card-title fs-3 fw-bold">{{ metric.capitalize() }} <small class="fs-6 fw-normal text-body-secondary">{{ unit }}</small></h3>
-            <div class="d-flex flex-wrap justify-content-around gap-3">
-              <div>
-                <div class="small text-body-secondary fw-semibold">Median</div>
-                <div class="fs-5">{{ stat['median'] if stat else '–' }}</div>
-              </div>
-              <div>
-                <div class="small text-body-secondary fw-semibold">Middle 50%</div>
-                <div class="fs-5">{% if stat %}{{ stat['low'] }}&nbsp;–&nbsp;{{ stat['high'] }}{% else %}–{% endif %}</div>
-              </div>
-              <div>
-                <div class="small text-body-secondary fw-semibold">Min&nbsp;–&nbsp;Max</div>
-                <div class="fs-5">{% if stat %}{{ stat['min'] }}&nbsp;–&nbsp;{{ stat['max'] }}{% else %}–{% endif %}</div>
-              </div>
+        {% set stat = statDict[metric] %}
+        <div class="col">
+          <div class="card shadow h-100">
+            <div class="card-body">
+              <div class="small text-body-secondary fw-semibold">Median {{ metric.capitalize() }}</div>
+              <div class="fs-3">{{ stat['median'] if stat else '–' }}{% if stat %} <span class="stat-unit">{{ unit }}</span>{% endif %}</div>
+              <div class="small text-body-secondary">{% if stat %}Middle 50%: {{ stat['low'] }}–{{ stat['high'] }} · Range: {{ stat['min'] }}–{{ stat['max'] }}{% else %}No results yet{% endif %}</div>
             </div>
           </div>
         </div>
-      </div>
       {% endfor %}
     </div>
 
-    <br><br>
-
-    <div class="row">
-      <div class="col">
-        <h2 class="fs-4 fw-normal mb-3">Speedtest Results</h2>
-        <div class="table-responsive">
-          <table class="table table-striped table-bordered" id="dataTable">
-            <thead>
+    <section class="mb-5">
+      <h2 class="fs-4 fw-normal mb-3">Results</h2>
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle result-table" id="dataTable">
+          <thead>
+            <tr>
+              <th>Measured (UTC)</th>
+              <th class="country-column">Country</th>
+              <th>Download (Mbps)</th>
+              <th>Upload (Mbps)</th>
+              <th>Latency (ms)</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for id, details in listDict.items() %}
               <tr>
-                <th>Measured (UTC)</th>
-                <th>Country</th>
-                <th>Latency (ms)</th>
-                <th>Download (Mbps)</th>
-                <th>Upload (Mbps)</th>
-                <th>Result</th>
+                <td class="text-nowrap measured-cell" data-order="{{ details['dateRun'] }}">{{ details['dateRun'][:16] }}</td>
+                <td class="text-nowrap country-column"><a class="text-decoration-none" href="{{ url_for('speedtest.index', country=details['country']) }}"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="20" height="20" loading="lazy" class="flag-icon"> {{ details['countryName'] }}</a></td>
+                <td class="text-nowrap download-cell" data-order="{{ details['download'] }}">{{ details['download'] }}<span class="small text-body-secondary d-sm-none"> Mbps down</span></td>
+                <td class="text-nowrap upload-cell" data-order="{{ details['upload'] }}">{{ details['upload'] }}<span class="small text-body-secondary d-sm-none"> Mbps up</span></td>
+                <td class="text-nowrap latency-cell" data-order="{{ details['latency'] }}">{{ details['latency'] }}<span class="small text-body-secondary d-sm-none"> ms</span></td>
+                <td class="result-cell"><a href="{{ details['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="View result on Speedtest.net (opens in new tab)"><img src="{{ url_for('static', filename='img/speedtest.png') }}" alt="" width="22" height="22" loading="lazy"></a></td>
               </tr>
-            </thead>
-            <tbody>
-              {% for id, details in listDict.items() %}
-                <tr>
-                  <td class="text-nowrap" data-order="{{ details['dateRun'] }}">{{ details['dateRun'][:16] }}</td>
-                  <td class="text-nowrap">
-                    <a href="{{ url_for('speedtest.index', country=details['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ details['country'].upper() }}</a>
-                  </td>
-                  <td class="text-nowrap">{{ details['latency'] }}</td>
-                  <td class="text-nowrap">{{ details['download'] }}</td>
-                  <td class="text-nowrap">{{ details['upload'] }}</td>
-                  <td>
-                    <a href="{{ details['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="View speedtest result (opens in new tab)"><img src="{{ url_for('static', filename='img/speedtest.png') }}" alt="" width="30" height="30" loading="lazy"></a>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
   </div>
 {% endblock %}
 
 {% block scriptsBody %}
   <script src="{{ url_for('static', filename='js/dataTables.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/dataTables.bootstrap5.min.js') }}"></script>
+  <script>
+    $('#dataTable').DataTable({
+      searching: true,
+      ordering: true,
+      order: [0, 'desc'],
+      paging: true,
+      pagingType: 'simple',
+      lengthMenu: [10, 25, 50, 100],
+      info: true,
+      columnDefs: [{ targets: '_all', className: 'dt-center' }, { targets: 5, orderable: false }]
+    });
+  </script>
 {% endblock %}

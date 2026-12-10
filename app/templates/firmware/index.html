@@ -3,113 +3,61 @@
 {% block title %}Firmware{% endblock %}
 {% set dataType = "firmware" %}
 
-{% block scriptsHead %}
-{% endblock %}
+{% macro versionTable(listDict) %}
+  <div class="table-responsive">
+    <table class="table table-striped table-bordered align-middle text-center">
+      <thead>
+        <tr>
+          <th class="text-center">Added (UTC)</th>
+          <th class="text-center">Version</th>
+          <th class="text-center">Discussion</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for id, details in listDict.items() %}
+          <tr>
+            <td class="text-nowrap">{{ details['dateAdded'] }}</td>
+            <td class="text-break"><span class="font-monospace user-select-all">{{ details['version'] }}</span></td>
+            <td>
+              {% if details['reddit'] %}
+                <a href="{{ details['reddit'] }}" target="_blank" rel="noopener noreferrer"><img src="{{ url_for('static', filename='img/logos/reddit.png') }}" alt="Reddit discussion" width="22" height="22"></a>
+              {% else %}
+                <span>N/A</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="text-body-secondary">No versions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{% macro listHeading(listType, name, width, height) %}
+  <h2 class="fs-4 fw-normal text-center mb-3"><a class="text-decoration-none" href="{{ url_for('firmware.list', listType=listType) }}">{{ name }}<img src="{{ url_for('static', filename='img/firmware/thumbnails/' + listType + '.png') }}" alt="" width="{{ width }}" height="{{ height }}"></a></h2>
+{% endmacro %}
 
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-3">Starlink Firmware</h1>
-    <div class="row">
-      <div class="col mb-0 mb-md-5">
-        <h2 class="fs-4 fw-normal mb-3"><a class="text-decoration-none" href="{{ url_for('firmware.list', listType='dishy') }}">Dishy<img src="{{ url_for('static', filename='img/firmware/thumbnails/dishy.png') }}" alt="" width="50" height="50"></a></h2>
-        <div class="table-responsive">
-        <table class="table table-striped table-bordered">
-          <thead>
-            <tr>
-              <th>Added (UTC)</th>
-              <th>Version</th>
-              <th>Discussion</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for id, details in dishyListDict.items() %}
-            <tr>
-              <td class="text-nowrap">{{ details['dateAdded'] }}</td>
-              <td class="text-break">
-                <span class="font-monospace user-select-all">{{ details['version'] }}</span>
-              </td>
-              <td>
-                {% if details['reddit'] %}
-                  <a href="{{ details['reddit'] }}" target="_blank" rel="noopener noreferrer"><img src="{{ url_for('static', filename='img/logos/reddit.png') }}" alt="Reddit discussion" width="25" height="25"></a>
-                {% else %}
-                  <span>N/A</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-      </div>
+  <div class="col-11">
+    <div class="text-center mb-3">
+      <h1 class="fs-1 fw-bold mb-0">Starlink Firmware</h1>
     </div>
 
-    <div class="row">
-      <div class="col-12 col-lg-6">
-        <h2 class="fs-4 fw-normal mb-3"><a class="text-decoration-none" href="{{ url_for('firmware.list', listType='router') }}">Router<img src="{{ url_for('static', filename='img/firmware/thumbnails/router.png') }}" alt="" width="50" height="47"></a></h2>
-        <div class="table-responsive">
-        <table class="table table-striped table-bordered">
-          <thead>
-            <tr>
-              <th>Added (UTC)</th>
-              <th>Version</th>
-              <th>Discussion</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for id, details in routerListDict.items() %}
-            <tr>
-              <td class="text-nowrap">{{ details['dateAdded'] }}</td>
-              <td class="text-break">
-                <span class="font-monospace user-select-all">{{ details['version'] }}</span>
-              </td>
-              <td>
-                {% if details['reddit'] %}
-                  <a href="{{ details['reddit'] }}" target="_blank" rel="noopener noreferrer"><img src="{{ url_for('static', filename='img/logos/reddit.png') }}" alt="Reddit discussion" width="25" height="25"></a>
-                {% else %}
-                  <span>N/A</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-      </div>
+    <section class="mb-5">
+      {{ listHeading('dishy', 'Dishy', 50, 50) }}
+      {{ versionTable(dishyListDict) }}
+    </section>
 
-      <div class="col-12 col-lg-6">
-        <h2 class="fs-4 fw-normal mb-3"><a class="text-decoration-none" href="{{ url_for('firmware.list', listType='app') }}">Mobile App<img src="{{ url_for('static', filename='img/firmware/thumbnails/app.png') }}" alt="" width="44" height="46"></a></h2>
-        <div class="table-responsive">
-        <table class="table table-striped table-bordered">
-          <thead>
-            <tr>
-              <th>Added (UTC)</th>
-              <th>Version</th>
-              <th>Discussion</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for id, details in appListDict.items() %}
-            <tr>
-              <td class="text-nowrap">{{ details['dateAdded'] }}</td>
-              <td class="text-break">
-                <span class="font-monospace user-select-all">{{ details['version'] }}</span>
-              </td>
-              <td>
-                {% if details['reddit'] %}
-                  <a href="{{ details['reddit'] }}" target="_blank" rel="noopener noreferrer"><img src="{{ url_for('static', filename='img/logos/reddit.png') }}" alt="Reddit discussion" width="25" height="25"></a>
-                {% else %}
-                  <span>N/A</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-      </div>
+    <div class="row g-4">
+      <section class="col-12 col-lg-6 mb-5">
+        {{ listHeading('router', 'Router', 50, 47) }}
+        {{ versionTable(routerListDict) }}
+      </section>
+      <section class="col-12 col-lg-6 mb-5">
+        {{ listHeading('app', 'Mobile App', 44, 46) }}
+        {{ versionTable(appListDict) }}
+      </section>
     </div>
   </div>
-{% endblock %}
-
-{% block scriptsBody %}
 {% endblock %}

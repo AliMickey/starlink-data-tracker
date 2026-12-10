@@ -3,14 +3,10 @@
 {% block title %}Firmware - Add{% endblock %}
 {% set dataType = "firmware" %}
 
-{% block scriptsHead %}
-{% endblock %}
-
 {% block content %}
-  <div class="col-md-4">
-    <h1 class="fs-2 fw-normal mb-3">Add a New Firmware Version</h1>
-    <p class="fs-6">Please check that the firmware version has not been submitted already.<br>Changes will go live immediately, be sure you mean it!</p>
-    <br>
+  <div class="col-11 col-md-6 col-lg-4">
+    <h1 class="fs-1 fw-bold mb-3">Add a Firmware Version</h1>
+    <p class="mb-4">Check that the version hasn't been added already. New versions go live immediately.</p>
     <form method="POST" id="addVersionForm">
       <div class="form-floating mb-3">
         <select class="form-select" id="listType" name="listType" required>
@@ -28,15 +24,10 @@
       </div>
       <div class="form-floating mb-3">
         <input type="url" class="form-control" id="redditThread" name="redditThread" maxlength="500" placeholder="https://reddit.com/r/starlink/">
-        <label for="redditThread">Reddit Thread</label>
+        <label for="redditThread">Reddit Thread (Optional)</label>
       </div>
       {% include 'builders/turnstile.html' %}
-      <div class="mb-3">
-        <button type="submit" class="btn btn-primary" name="btn" value="addVersion">Submit</button>
-      </div>
+      <button type="submit" class="btn btn-primary" name="btn" value="addVersion">Add Version</button>
     </form>
   </div>
-{% endblock %}
-
-{% block scriptsBody %}
 {% endblock %}
