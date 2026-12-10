@@ -1,7 +1,7 @@
 from flask import (
-    Blueprint, current_app, render_template, request, flash, redirect, url_for, g
+    Blueprint, render_template, request, flash, redirect, url_for, g
 )
-import re, requests, json, pycountry, datetime
+import re, requests, pycountry, datetime
 
 from app.functions.wrappers import login_required
 from app.functions.db import get_db
@@ -13,27 +13,13 @@ bp = Blueprint('speedtest', __name__, url_prefix='/speedtests')
 
 @bp.route('/', methods = ['GET'])
 def index():
-    data = speeds.mapData()
+    data = speeds.countryData()
     selected = request.args.get('country', default = '', type = str).lower()
     if selected == 'all' or selected not in data['areas']:
         selected = ''
     names = {code: displayName(code.upper()) for code in data['areas'] if code != 'all'}
 
-    mapBounds = None
-    if selected:
-        with open(current_app.root_path + '/static/other/regions-bbox.json') as f:
-            box = json.load(f).get(selected)
-        if box:
-            mapBounds = [[box['sw']['lon'], box['sw']['lat']], [box['ne']['lon'], box['ne']['lat']]]
-
-    listDb = get_db().execute('''
-            SELECT id, url, datetime(date_run), country, latency, download, upload
-            FROM speedtests
-            ORDER BY date_run DESC
-            LIMIT 10
-            ''').fetchall()
-
-    return render_template('speedtest/index.html', data=data, names=names, selected=selected, mapBounds=mapBounds, listDict=resultList(listDb))
+    return render_template('speedtest/index.html', data=data, names=names, selected=selected)
 
 @bp.route('/region/<string:region>', methods = ['GET'])
 def region(region):

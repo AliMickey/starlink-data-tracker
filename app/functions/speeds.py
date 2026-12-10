@@ -1,12 +1,12 @@
-import bisect, collections, datetime, itertools, math, statistics
+import bisect, collections, datetime, itertools
 
 from app.functions.db import get_db
 
 WINDOW_MONTHS = 12
 MIN_PEOPLE = 3
-METRICS = ('download', 'upload', 'latency')
 QUANTILES = (0.25, 0.5, 0.75)
-DEFAULT_SCALES = {'download': [50, 100, 150, 200], 'upload': [10, 15, 20, 25], 'latency': [30, 40, 50, 60]}
+LATEST_OVERALL = 10
+LATEST_PER_COUNTRY = 5
 
 cache = {'key': None, 'data': None}
 
@@ -46,19 +46,25 @@ def summarise(monthIndex, tests):
     return entry
 
 
-def niceEdges(values, fallback):
-    if len(values) < 5:
-        return fallback
-    cuts = statistics.quantiles(values, n=20)
-    low, high = cuts[0], cuts[-1]
-    width = (high - low) / 5
-    if width <= 0:
-        return fallback
-    magnitude = 10 ** math.floor(math.log10(width))
-    steps = [int(m * magnitude) for m in (1, 2, 2.5, 3, 4, 5, 10) if m * magnitude >= 1 and float(m * magnitude).is_integer()] or [1]
-    step = min(steps, key=lambda candidate: abs(candidate - width))
-    first = max(step, round(((low + high) / 2 - 1.5 * step) / step) * step)
-    return [first + step * index for index in range(4)]
+def latest(db):
+    results = {'all': []}
+    for url, dateRun, country, latency, download, upload, countryRank, overallRank in db.execute('''
+            SELECT url, datetime(date_run), country, latency, download, upload, countryRank, overallRank
+            FROM (
+                SELECT url, date_run, country, latency, download, upload,
+                    ROW_NUMBER() OVER (PARTITION BY country ORDER BY date_run DESC) AS countryRank,
+                    ROW_NUMBER() OVER (ORDER BY date_run DESC) AS overallRank
+                FROM speedtests
+                WHERE country IS NOT NULL AND country != ''
+            )
+            WHERE countryRank <= ? OR overallRank <= ?
+            ORDER BY date_run DESC''', (LATEST_PER_COUNTRY, LATEST_OVERALL)):
+        row = [dateRun[:16], country, round(download / 1000, 1), round(upload / 1000, 1), latency, url]
+        if overallRank <= LATEST_OVERALL:
+            results['all'].append(row)
+        if countryRank <= LATEST_PER_COUNTRY:
+            results.setdefault(country, []).append(row)
+    return results
 
 
 def build(db, now):
@@ -72,7 +78,7 @@ def build(db, now):
             tests.append((monthIndex, country, personKey(testId, userId, source, discordOwners), download / 1000, upload / 1000, latency))
 
     if not tests:
-        return {'months': [], 'areas': {'all': []}, 'scales': DEFAULT_SCALES, 'windowMonths': WINDOW_MONTHS, 'minPeople': MIN_PEOPLE}
+        return {'months': [], 'areas': {'all': []}, 'latest': {'all': []}, 'windowMonths': WINDOW_MONTHS, 'minPeople': MIN_PEOPLE}
 
     first = min(test[0] for test in tests)
     byMonth = [[] for _ in range(last - first + 1)]
@@ -91,16 +97,11 @@ def build(db, now):
         for country, countryTests in byCountry.items():
             areas.setdefault(country, []).append(summarise(end, countryTests))
 
-    scales = {}
-    for index, metric in enumerate(METRICS):
-        medians = [entry[4 + index * 3] for code, entries in areas.items() if code != 'all' for entry in entries if len(entry) > 3]
-        scales[metric] = niceEdges(medians, DEFAULT_SCALES[metric])
-
     months = [f'{(first + offset) // 12}-{(first + offset) % 12 + 1:02d}' for offset in range(len(byMonth))]
-    return {'months': months, 'areas': areas, 'scales': scales, 'windowMonths': WINDOW_MONTHS, 'minPeople': MIN_PEOPLE}
+    return {'months': months, 'areas': areas, 'latest': latest(db), 'windowMonths': WINDOW_MONTHS, 'minPeople': MIN_PEOPLE}
 
 
-def mapData():
+def countryData():
     db = get_db()
     now = datetime.datetime.now(datetime.UTC)
     key = (tuple(db.execute('SELECT count(*), max(id) FROM speedtests').fetchone()), now.year, now.month)

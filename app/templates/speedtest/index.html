@@ -4,171 +4,150 @@
 {% set dataType = "speedtests" %}
 
 {% block scriptsHead %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dataTables.bootstrap5.min.css') }}">
-  {% include 'builders/maps-head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/speedtests.css') }}">
   <script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
 {% endblock %}
 
 {% block content %}
-  <div class="col-11 text-center">
-    <h1 class="fs-1 fw-bold mb-1">Starlink Speedtests</h1>
-    <p class="text-body-secondary mb-4">How Starlink performs around the world, from results shared by the community</p>
+  <div class="col-11">
+    <div class="text-center mb-4">
+      <h1 class="fs-1 fw-bold mb-1">Starlink Speedtests</h1>
+      <p class="text-body-secondary mb-3">How Starlink performs around the world, from results shared by the community</p>
+      <a class="btn btn-primary" href="{{ url_for('speedtest.add') }}">Add Your Result</a>
+    </div>
 
     {% if data['months'] %}
-      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-4">
-        <div class="btn-group" role="group" aria-label="Measure shown">
-          <input type="radio" class="btn-check" name="metric" id="metricDownload" value="download" autocomplete="off" checked>
-          <label class="btn btn-outline-secondary" for="metricDownload">Download</label>
-          <input type="radio" class="btn-check" name="metric" id="metricUpload" value="upload" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="metricUpload">Upload</label>
-          <input type="radio" class="btn-check" name="metric" id="metricLatency" value="latency" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="metricLatency">Latency</label>
+      <div class="row justify-content-center g-3 mb-4">
+        <div class="col-sm-6 col-lg-4">
+          <div class="form-floating">
+            <select class="form-select" id="areaSelect"></select>
+            <label for="areaSelect">Country</label>
+          </div>
         </div>
-        <div class="d-flex flex-wrap justify-content-center gap-1" id="yearGroup" role="group" aria-label="Year shown"></div>
-      </div>
-
-      <div class="mb-5" id="areaPanel">
-        <div class="d-flex flex-wrap justify-content-center align-items-baseline gap-2">
-          <h2 class="fs-3 fw-normal mb-0" id="areaName">All Countries</h2>
-          <button type="button" class="btn btn-link btn-sm" id="clearArea" hidden>Show All Countries</button>
-        </div>
-        <p class="text-body-secondary mb-4"><span id="areaSummary" role="status"></span> <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="nearestButton" hidden></button></p>
-
-        <div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
-          {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
-            <div class="col">
-              <div class="card shadow h-100">
-                <div class="card-body">
-                  <h3 class="card-title fs-4 fw-bold">{{ metric.capitalize() }} <small class="fs-6 fw-normal text-body-secondary">{{ unit }}</small></h3>
-                  <div class="d-flex flex-wrap justify-content-around gap-3">
-                    <div>
-                      <div class="small text-body-secondary fw-semibold">Median</div>
-                      <div class="fs-3" id="{{ metric }}Median">–</div>
-                    </div>
-                    <div>
-                      <div class="small text-body-secondary fw-semibold">Middle 50%</div>
-                      <div class="fs-3" id="{{ metric }}Range">–</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-
-        <div class="card shadow">
-          <div class="card-body">
-            <h3 class="fs-5 fw-normal mb-1" id="trendTitle">Median Download Over Time</h3>
-            <p class="small text-body-secondary mb-3">Each point covers the 12 months up to that month. The shaded band is the middle 50% of results. Click the chart to show that year.</p>
-            <div style="position: relative; height: clamp(220px, 40vh, 400px);">
-              <canvas id="trendChart" role="img" aria-label="Line chart of the median over time. The same figures for the selected period are in the cards above."></canvas>
-            </div>
+        <div class="col-sm-6 col-lg-4">
+          <div class="form-floating">
+            <select class="form-select" id="periodSelect"></select>
+            <label for="periodSelect">Period</label>
           </div>
         </div>
       </div>
 
-      <div id="speedFrame" class="map-frame mb-5">
-        <h2 class="fs-4 fw-normal mb-3" id="mapTitle">Median Download by Country</h2>
-        <div id="speedMap" class="site-map world-map" role="region" aria-label="Map of countries coloured by their median result for the year chosen above. Each country's figures by year are in the table further down."></div>
-        <div id="speedLegend" class="map-legend mt-3" aria-hidden="true"></div>
+      <div class="row g-4 mb-5">
+        <div class="col-xl-6">
+          <section class="card shadow speed-card speed-detail" id="detail" aria-labelledby="detailHeading">
+            <div class="card-body">
+              <h2 class="fs-4 fw-normal d-flex align-items-center gap-2 mb-1"><span id="areaFlag" class="d-inline-flex"></span><span id="detailHeading">All Countries</span></h2>
+              <p class="small text-body-secondary mb-3">
+                <span id="areaSummary" role="status"></span>
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="nearestButton" hidden></button>
+              </p>
+
+              <div class="metric-tiles mb-4" role="group" aria-label="Measure to chart">
+                {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
+                  <button type="button" class="metric-tile" data-metric="{{ metric }}" aria-pressed="false">
+                    <span class="small text-body-secondary fw-semibold">Median {{ metric.capitalize() }}</span>
+                    <span class="fs-3"><span id="{{ metric }}Median">–</span> <span class="stat-unit">{{ unit }}</span></span>
+                    <span class="small text-body-secondary metric-range"><span class="text-nowrap">Middle 50%:</span> <span class="text-nowrap" id="{{ metric }}Range">–</span></span>
+                  </button>
+                {% endfor %}
+              </div>
+
+              <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 row-gap-1 mb-2">
+                <h3 class="fs-6 fw-semibold mb-0" id="trendTitle">Median Download Over Time</h3>
+                <div class="chart-legend small" aria-hidden="true">
+                  <span><span class="legend-line"></span>Median</span>
+                  <span><span class="legend-band"></span>Middle 50%</span>
+                  <span><span class="legend-marker"></span><span id="legendPeriod"></span></span>
+                </div>
+              </div>
+              <div class="trend-chart">
+                <canvas id="trendChart" role="img" aria-label="Line chart of the median over time. The figures for the chosen period are in the tiles above."></canvas>
+              </div>
+
+              <details class="figures-note small mt-3">
+                <summary>How These Figures Work</summary>
+                <ul>
+                  <li>Results are shared by the community, so they show what people chose to submit rather than a random sample.</li>
+                  <li>Each person counts once in a period, however many tests they submit. Some people submit hundreds a month automatically. Tests submitted without an account count as one person each.</li>
+                  <li>A country needs at least {{ data['minPeople'] }} people in a period to get figures.</li>
+                  <li>The middle 50% leaves out the lowest and highest quarter of results.</li>
+                  <li>Each point on the chart covers the 12 months up to that month.</li>
+                </ul>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-xl-6">
+          <section class="card shadow speed-card" aria-labelledby="tableHeading">
+            <div class="card-body">
+              <h2 class="fs-4 fw-normal mb-3" id="tableHeading">Countries</h2>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle speed-table mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col" data-sort="name"><button type="button" class="sort-button">Country<span class="sort-icon" aria-hidden="true"></span><small class="d-block">&nbsp;</small></button></th>
+                      {% for metric, unit in {'download': 'Mbps', 'upload': 'Mbps', 'latency': 'ms'}.items() %}
+                        <th scope="col" class="text-end" data-sort="{{ metric }}" data-metric-column="{{ metric }}"><button type="button" class="sort-button"><span class="sort-icon" aria-hidden="true"></span>{{ metric.capitalize() }}<small class="d-block">{{ unit }}</small></button></th>
+                      {% endfor %}
+                      <th scope="col" class="text-end" data-sort="people"><button type="button" class="sort-button"><span class="sort-icon" aria-hidden="true"></span>People<small class="d-block">&nbsp;</small></button></th>
+                    </tr>
+                  </thead>
+                  <tbody id="allBody"></tbody>
+                  <tbody class="table-group-divider" id="countryBody"></tbody>
+                  <tbody id="fewBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
-      <div class="mb-5">
-        <h2 class="fs-4 fw-normal mb-1" id="matrixTitle">Median Download by Year</h2>
-        <p class="text-body-secondary" id="matrixCaption"></p>
+      <section class="mb-5" aria-labelledby="latestHeading">
+        <h2 class="fs-4 fw-normal mb-3" id="latestHeading">Latest Results</h2>
         <div class="table-responsive">
-          <table class="speed-matrix mx-auto">
-            <thead><tr id="matrixHead"></tr></thead>
-            <tbody id="matrixBody"></tbody>
+          <table class="table table-striped table-bordered align-middle text-center result-table" id="latestTable">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">Measured (UTC)</th>
+                <th scope="col" class="text-center country-column">Country</th>
+                <th scope="col" class="text-center">Download (Mbps)</th>
+                <th scope="col" class="text-center">Upload (Mbps)</th>
+                <th scope="col" class="text-center">Latency (ms)</th>
+                <th scope="col" class="text-center">Result</th>
+              </tr>
+            </thead>
+            <tbody id="latestBody"></tbody>
           </table>
         </div>
-        <p class="small text-body-secondary mt-3 mx-auto" style="max-width: 48rem;" id="matrixNote"></p>
-      </div>
+      </section>
     {% else %}
-      <p class="text-body-secondary mb-5">No results yet. <a href="{{ url_for('speedtest.add') }}">Add the first one.</a></p>
+      <p class="text-body-secondary text-center mb-5">No results yet. <a href="{{ url_for('speedtest.add') }}">Add the first one.</a></p>
     {% endif %}
-
-    <div class="mb-5">
-      <h2 class="fs-4 fw-normal mb-3">Latest Results</h2>
-      <div class="table-responsive">
-        <table class="table table-striped table-bordered" id="dataTable">
-          <thead>
-            <tr>
-              <th>Measured (UTC)</th>
-              <th>Country</th>
-              <th>Latency (ms)</th>
-              <th>Download (Mbps)</th>
-              <th>Upload (Mbps)</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for id, details in listDict.items() %}
-              <tr>
-                <td class="text-nowrap" data-order="{{ details['dateRun'] }}">{{ details['dateRun'][:16] }}</td>
-                <td class="text-nowrap">
-                  <a href="{{ url_for('speedtest.index', country=details['country']) }}" class="text-decoration-none"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="30" height="30" loading="lazy"> {{ details['country'].upper() }}</a>
-                </td>
-                <td class="text-nowrap">{{ details['latency'] }}</td>
-                <td class="text-nowrap">{{ details['download'] }}</td>
-                <td class="text-nowrap">{{ details['upload'] }}</td>
-                <td>
-                  <a href="{{ details['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="View speedtest result (opens in new tab)"><img src="{{ url_for('static', filename='img/speedtest.png') }}" alt="" width="30" height="30" loading="lazy"></a>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <p class="small text-body-secondary mx-auto mb-5" style="max-width: 48rem;">
-      Results are shared by the community, so they show what people chose to submit rather than a random sample.
-      Some people submit tests automatically, hundreds a month. So that no one outweighs everyone else, all of a person's tests in a period count as one person between them. Tests submitted without an account count as one person each.
-      A country is coloured once at least {{ data['minPeople'] }} people have results in the year. Hatched countries have had results, but too few in the year shown. The middle 50% leaves out the lowest and highest quarter of results.
-    </p>
   </div>
 {% endblock %}
 
 {% block scriptsBody %}
-  <script src="{{ url_for('static', filename='js/dataTables.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/dataTables.bootstrap5.min.js') }}"></script>
-  <script>
-    $(document).ready(function() {
-      $('#dataTable').DataTable({
-        searching: false,
-        ordering: true,
-        order: [0, 'desc'],
-        paging: false,
-        info: false,
-        columnDefs: [{ targets: '_all', className: 'dt-center' }]
-      });
-    });
-  </script>
-
   {% if data['months'] %}
-    {% include 'builders/maps-scripts.html' %}
     <script>
       (function () {
         const data = {{ data|tojson }};
         const names = {{ names|tojson }};
-        const countriesUrl = {{ url_for('static', filename='other/countries.json')|tojson }};
+        const speedtestIcon = {{ url_for('static', filename='img/speedtest.png')|tojson }};
         const metrics = {
           download: { title: 'Download', unit: 'Mbps', column: 3 },
           upload: { title: 'Upload', unit: 'Mbps', column: 6 },
           latency: { title: 'Latency', unit: 'ms', column: 9 }
         };
-        const ramp = siteMaps.palette().ramp;
-        const hatch = { line: '#8f959b', background: siteMaps.palette().surface };
+        const ascendingFirst = { name: true, people: false, download: false, upload: false, latency: true };
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
         const lookup = {};
-        const firstMonth = {};
         Object.keys(data.areas).forEach(function (code) {
           lookup[code] = {};
-          firstMonth[code] = data.areas[code][0][0];
           data.areas[code].forEach(function (entry) { lookup[code][entry[0]] = entry; });
         });
+        const countryCodes = Object.keys(lookup).filter(function (code) { return code !== 'all'; }).sort(function (a, b) { return areaName(a).localeCompare(areaName(b)); });
 
         const lastMonth = data.months.length - 1;
         const columns = [];
@@ -179,38 +158,28 @@
 
         const params = new URLSearchParams(location.search);
         const requestedColumn = columns.find(function (column) { return column.year && column.label === params.get('year'); });
+        const startMetric = metrics[params.get('metric')] ? params.get('metric') : 'download';
         const state = {
-          metric: metrics[params.get('metric')] ? params.get('metric') : 'download',
+          metric: startMetric,
           month: requestedColumn ? requestedColumn.index : lastMonth,
-          area: {{ selected|tojson }} || 'all'
+          area: {{ selected|tojson }} || 'all',
+          sort: startMetric,
+          ascending: ascendingFirst[startMetric],
+          showFew: false
         };
-        document.getElementById('metric' + metrics[state.metric].title).checked = true;
 
+        const detail = document.getElementById('detail');
+        const areaSelect = document.getElementById('areaSelect');
+        const periodSelect = document.getElementById('periodSelect');
         const nearestButton = document.getElementById('nearestButton');
-        const yearInputs = columns.map(function (column, position) {
-          const input = document.createElement('input');
-          input.type = 'radio';
-          input.className = 'btn-check';
-          input.name = 'year';
-          input.id = 'year' + position;
-          input.autocomplete = 'off';
-          input.checked = column.index === state.month;
-          input.addEventListener('change', function () { show(state.area, column.index); });
-          const label = document.createElement('label');
-          label.className = 'btn btn-outline-secondary';
-          label.htmlFor = input.id;
-          label.textContent = column.label;
-          document.getElementById('yearGroup').append(input, label);
-          return { input: input, index: column.index };
-        });
+        const tiles = Array.from(document.querySelectorAll('[data-metric]'));
+        const sortHeads = Array.from(document.querySelectorAll('[data-sort]'));
+
+        ['all'].concat(countryCodes).forEach(function (code) { areaSelect.add(new Option(areaName(code), code)); });
+        columns.slice().reverse().forEach(function (column) { periodSelect.add(new Option(column.label, column.index)); });
 
         function columnFor(month) {
           return columns.find(function (column) { return column.index >= month; }) || columns[columns.length - 1];
-        }
-
-        function periodName(month) {
-          const column = columns.find(function (item) { return item.index === month; });
-          return column && column.year ? column.label : periodLabel(month);
         }
 
         function monthName(index) {
@@ -222,6 +191,11 @@
           const end = monthName(index);
           const start = monthName(Math.max(0, index - data.windowMonths + 1));
           return start.year === end.year ? start.month + '–' + end.month + ' ' + end.year : start.month + ' ' + start.year + ' – ' + end.month + ' ' + end.year;
+        }
+
+        function periodName(month) {
+          const column = columns.find(function (item) { return item.index === month; });
+          return column && column.year ? column.label : periodLabel(month);
         }
 
         function entryFor(area, month) {
@@ -251,157 +225,204 @@
           return area === 'all' ? 'All Countries' : (names[area] || area.toUpperCase());
         }
 
-        function binFor(value) {
-          const edges = data.scales[state.metric];
-          let bin = 0;
-          while (bin < edges.length && value >= edges[bin]) bin++;
-          return bin;
+        function flag(area, size) {
+          if (area === 'all') {
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-globe2 flag-icon';
+            icon.style.fontSize = size + 'px';
+            icon.setAttribute('aria-hidden', 'true');
+            return icon;
+          }
+          const image = document.createElement('img');
+          image.src = 'https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/' + area.toUpperCase() + '.svg';
+          image.alt = '';
+          image.width = image.height = size;
+          image.loading = 'lazy';
+          image.className = 'flag-icon';
+          return image;
         }
 
-        function frameCodes() {
-          const coloured = ramp.map(function () { return []; });
-          const few = [];
-          Object.keys(lookup).forEach(function (code) {
-            if (code === 'all') return;
-            const entry = entryFor(code, state.month);
-            if (hasStats(entry)) coloured[binFor(figure(entry, state.metric, 1))].push(code.toUpperCase());
-            else if (entry || firstMonth[code] <= state.month) few.push(code.toUpperCase());
-          });
-          return { coloured: coloured, few: few, reported: few.concat(...coloured) };
-        }
-
-        function fillColour(codes) {
-          const expression = ['match', ['get', 'code']];
-          codes.coloured.forEach(function (group, index) { if (group.length) expression.push(group, ramp[index]); });
-          return expression.length > 2 ? expression.concat(['rgba(0, 0, 0, 0)']) : 'rgba(0, 0, 0, 0)';
-        }
-
-        function inFilter(codes) {
-          return ['in', ['get', 'code'], ['literal', codes]];
-        }
-
-        function hatchPattern() {
-          const size = 16;
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = size;
-          const context = canvas.getContext('2d');
-          context.fillStyle = hatch.background;
-          context.fillRect(0, 0, size, size);
-          context.strokeStyle = hatch.line;
-          context.lineWidth = 2;
-          [-size, 0, size].forEach(function (offset) {
-            context.beginPath();
-            context.moveTo(offset, size);
-            context.lineTo(offset + size, 0);
-            context.stroke();
-          });
-          return context.getImageData(0, 0, size, size);
-        }
-
-        function renderLegend() {
-          const element = document.getElementById('speedLegend');
-          const edges = data.scales[state.metric];
-          const unit = metrics[state.metric].unit;
-          const labels = ['Under ' + edges[0] + ' ' + unit];
-          for (let index = 1; index < edges.length; index++) labels.push(edges[index - 1] + '–' + edges[index]);
-          labels.push(edges[edges.length - 1] + ' ' + unit + ' and over');
-          element.replaceChildren();
-          const title = document.createElement('span');
-          title.className = 'fw-semibold';
-          title.textContent = 'Median ' + metrics[state.metric].title.toLowerCase() + (state.metric === 'latency' ? ' (lower is better)' : '');
-          element.append(title);
-          labels.concat(['Too few results']).forEach(function (label, index) {
-            const item = document.createElement('span');
-            const swatch = document.createElement('span');
-            swatch.className = 'map-swatch';
-            swatch.style.background = index < ramp.length ? ramp[index] : 'repeating-linear-gradient(135deg, ' + hatch.line + ' 0 1.5px, ' + hatch.background + ' 1.5px 4px)';
-            item.append(swatch, document.createTextNode(label));
-            element.append(item);
-          });
-        }
-
-        const map = siteMaps.create('speedMap', function (palette) {
-          const below = siteMaps.firstLabel(map);
-          siteMaps.countryLabelsOnly(map, palette);
-          const codes = frameCodes();
-          map.addImage('few-results', hatchPattern(), { pixelRatio: 2 });
-          map.addSource('countries', { type: 'geojson', data: countriesUrl, promoteId: 'code' });
-          map.addLayer({ id: 'countries-fills', type: 'fill', source: 'countries', filter: inFilter(codes.reported), paint: { 'fill-color': fillColour(codes) } }, below);
-          map.addLayer({ id: 'countries-few', type: 'fill', source: 'countries', filter: inFilter(codes.few), paint: { 'fill-pattern': 'few-results' } }, below);
-          map.addLayer({ id: 'countries-borders', type: 'line', source: 'countries', filter: inFilter(codes.reported), paint: { 'line-color': palette.surface, 'line-width': 1 } }, below);
-          map.addLayer({ id: 'countries-hover', type: 'line', source: 'countries', filter: inFilter(codes.reported), paint: { 'line-color': palette.text, 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0] } }, below);
-          map.addLayer({ id: 'countries-selected', type: 'line', source: 'countries', filter: selectedFilter(), paint: { 'line-color': palette.text, 'line-width': 2.5 } }, below);
-        }, {{ mapBounds|tojson }}, { minZoom: 0, renderWorldCopies: false });
-        map.addControl(new maplibregl.FullscreenControl({ container: document.getElementById('speedFrame') }), 'top-right');
-        siteMaps.hover(map, 'countries-fills', 'countries');
-
-        function selectedFilter() {
-          return ['==', ['get', 'code'], state.area === 'all' ? '' : state.area.toUpperCase()];
-        }
-
-        function renderMap() {
-          if (!map.getLayer('countries-fills')) return;
-          const codes = frameCodes();
-          ['countries-fills', 'countries-borders', 'countries-hover'].forEach(function (layer) { map.setFilter(layer, inFilter(codes.reported)); });
-          map.setFilter('countries-few', inFilter(codes.few));
-          map.setPaintProperty('countries-fills', 'fill-color', fillColour(codes));
-          map.setFilter('countries-selected', selectedFilter());
-        }
-
-        function line(text, className) {
-          const element = document.createElement('div');
+        function cell(tag, text, className) {
+          const element = document.createElement(tag);
           if (className) element.className = className;
-          element.textContent = text;
+          if (text !== undefined) element.textContent = text;
           return element;
         }
 
-        function summary(code) {
-          const entry = entryFor(code, state.month);
-          const metric = metrics[state.metric];
-          const box = document.createElement('div');
-          box.className = 'text-start';
-          box.append(line(areaName(code), 'fw-semibold'));
-          if (hasStats(entry)) {
-            box.append(
-              line(figure(entry, state.metric, 1) + ' ' + metric.unit + ' median ' + metric.title.toLowerCase(), 'fs-6 fw-semibold'),
-              line('Middle 50%: ' + figure(entry, state.metric, 0) + '–' + figure(entry, state.metric, 2) + ' ' + metric.unit),
-              line(counts(entry), 'text-body-secondary')
-            );
-          } else {
-            box.append(line(entry ? 'Too few results to colour: ' + counts(entry) + ', needs ' + data.minPeople + ' people' : 'No results in ' + periodName(state.month), 'text-body-secondary'));
-            const nearest = nearestWithStats(code, state.month);
-            if (nearest !== -1) {
-              box.append(line((nearest < state.month ? 'Most recent figures: ' : 'First figures: ') + figure(entryFor(code, nearest), state.metric, 1) + ' ' + metric.unit + ' median, ' + periodName(nearest), 'mt-1'));
-            }
-          }
-          box.append(line(state.area === code ? 'Click to show all countries' : 'Click to see its trend', 'small text-body-secondary mt-1'));
-          return box;
+        function choose(area) {
+          state.area = area;
+          render();
+          const top = detail.getBoundingClientRect().top;
+          if (top < 0 || top > window.innerHeight - 120) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        const tooltip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '280px' });
-        let tooltipCode = null;
-        map.on('mousemove', 'countries-fills', function (e) {
-          const code = e.features[0].properties.code.toLowerCase();
-          if (code !== tooltipCode) {
-            tooltipCode = code;
-            tooltip.setDOMContent(summary(code));
-          }
-          tooltip.setLngLat(e.lngLat).addTo(map);
-        });
-        map.on('mouseleave', 'countries-fills', function () {
-          tooltip.remove();
-          tooltipCode = null;
-        });
-        map.on('click', 'countries-fills', function (e) {
-          const code = e.features[0].properties.code.toLowerCase();
-          tooltipCode = null;
-          if (state.area === code) return select('all');
-          select(code);
-          revealPanel();
-        });
+        function sortValue(area, key) {
+          if (key === 'name') return areaName(area);
+          const entry = entryFor(area, state.month);
+          return key === 'people' ? entry[2] : figure(entry, key, 1);
+        }
 
-        function revealPanel() {
-          document.getElementById('areaPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        function compareAreas(a, b) {
+          const x = sortValue(a, state.sort);
+          const y = sortValue(b, state.sort);
+          const order = typeof x === 'string' ? x.localeCompare(y) : x - y;
+          return (state.ascending ? order : -order) || areaName(a).localeCompare(areaName(b));
+        }
+
+        function tableRow(area, barMax) {
+          const entry = entryFor(area, state.month);
+          const row = document.createElement('tr');
+          if (!hasStats(entry)) row.classList.add('few-row');
+          if (area === state.area) row.classList.add('table-active');
+          const nameCell = cell('th');
+          nameCell.scope = 'row';
+          const nameButton = cell('button', undefined, 'country-button');
+          nameButton.type = 'button';
+          nameButton.setAttribute('aria-pressed', area === state.area);
+          nameButton.append(flag(area, 20), document.createTextNode(areaName(area)));
+          nameCell.append(nameButton);
+          row.append(nameCell);
+          Object.keys(metrics).forEach(function (metric) {
+            const valueCell = cell('td', '–', 'text-end');
+            valueCell.dataset.metricColumn = metric;
+            if (hasStats(entry)) {
+              const median = figure(entry, metric, 1);
+              valueCell.textContent = median;
+              valueCell.title = 'Middle 50%: ' + figure(entry, metric, 0) + '–' + figure(entry, metric, 2) + ' ' + metrics[metric].unit;
+              if (metric === state.metric) {
+                valueCell.classList.add('bar');
+                valueCell.style.setProperty('--bar', Math.round(median / barMax * 100) + '%');
+              }
+            }
+            row.append(valueCell);
+          });
+          const peopleCell = cell('td', entry ? entry[2].toLocaleString() : '–', 'text-end');
+          if (entry) peopleCell.title = counts(entry);
+          row.append(peopleCell);
+          row.addEventListener('click', function () { choose(area); });
+          return row;
+        }
+
+        function renderTable() {
+          const listed = countryCodes.filter(function (code) { return hasStats(entryFor(code, state.month)); }).sort(compareAreas);
+          const few = countryCodes.filter(function (code) { const entry = entryFor(code, state.month); return entry && !hasStats(entry); });
+          const barMax = Math.max.apply(null, ['all'].concat(listed).map(function (code) {
+            const entry = entryFor(code, state.month);
+            return hasStats(entry) ? figure(entry, state.metric, 1) : 0;
+          })) || 1;
+
+          document.getElementById('tableHeading').textContent = 'Countries in ' + periodName(state.month);
+          document.getElementById('allBody').replaceChildren(tableRow('all', barMax));
+
+          const body = document.getElementById('countryBody');
+          body.replaceChildren.apply(body, listed.map(function (code) { return tableRow(code, barMax); }));
+          if (!listed.length) {
+            const row = document.createElement('tr');
+            const message = cell('td', 'No country had at least ' + data.minPeople + ' people testing in ' + periodName(state.month) + '.', 'text-body-secondary text-center');
+            message.colSpan = 5;
+            row.append(message);
+            body.append(row);
+          }
+
+          const fewBody = document.getElementById('fewBody');
+          fewBody.replaceChildren();
+          if (few.length) {
+            const toggleRow = cell('tr', undefined, 'few-toggle');
+            const toggleCell = cell('td');
+            toggleCell.colSpan = 5;
+            const toggle = cell('button', (state.showFew ? 'Hide ' : 'Show ') + few.length + (few.length === 1 ? ' More Country' : ' More Countries') + ' With Too Few People', 'btn btn-link btn-sm p-0 text-decoration-none');
+            toggle.type = 'button';
+            toggle.setAttribute('aria-expanded', state.showFew);
+            toggle.prepend(cell('i', undefined, 'bi ' + (state.showFew ? 'bi-chevron-up' : 'bi-chevron-down') + ' me-1'));
+            toggle.addEventListener('click', function () {
+              state.showFew = !state.showFew;
+              renderTable();
+            });
+            toggleCell.append(toggle);
+            toggleRow.append(toggleCell);
+            fewBody.append(toggleRow);
+            if (state.showFew) few.forEach(function (code) { fewBody.append(tableRow(code, barMax)); });
+          }
+
+          document.querySelectorAll('.speed-table [data-metric-column]').forEach(function (element) {
+            element.classList.toggle('other-metric', element.dataset.metricColumn !== state.metric);
+          });
+
+          sortHeads.forEach(function (head) {
+            const key = head.dataset.sort;
+            const sorted = key === state.sort;
+            head.setAttribute('aria-sort', sorted ? (state.ascending ? 'ascending' : 'descending') : 'none');
+            head.classList.toggle('active', key === state.metric);
+            head.querySelector('.sort-icon').className = 'sort-icon' + (sorted ? ' bi ' + (state.ascending ? 'bi-caret-up-fill' : 'bi-caret-down-fill') : '');
+          });
+        }
+
+        function renderDetail() {
+          const entry = entryFor(state.area, state.month);
+          areaSelect.value = state.area;
+          periodSelect.value = columnFor(state.month).index;
+          document.getElementById('areaFlag').replaceChildren(flag(state.area, 28));
+          document.getElementById('detailHeading').textContent = areaName(state.area) + ' in ' + periodName(state.month);
+
+          let text;
+          if (!entry) text = 'No results in this period.';
+          else if (!hasStats(entry)) text = counts(entry) + ', but figures need at least ' + data.minPeople + ' people.';
+          else text = counts(entry) + '.';
+          document.getElementById('areaSummary').textContent = text;
+
+          const nearest = hasStats(entry) ? -1 : nearestWithStats(state.area, state.month);
+          nearestButton.hidden = nearest === -1;
+          nearestButton.dataset.month = nearest;
+          nearestButton.textContent = nearest === -1 ? '' : 'Show ' + periodName(nearest) + ' Figures';
+
+          tiles.forEach(function (tile) {
+            const metric = tile.dataset.metric;
+            tile.setAttribute('aria-pressed', metric === state.metric);
+            tile.classList.toggle('no-figures', !hasStats(entry));
+            document.getElementById(metric + 'Median').textContent = hasStats(entry) ? figure(entry, metric, 1) : '–';
+            document.getElementById(metric + 'Range').textContent = hasStats(entry) ? figure(entry, metric, 0) + '–' + figure(entry, metric, 2) : '–';
+          });
+        }
+
+        function renderLatest() {
+          const results = data.latest[state.area] || [];
+          const table = document.getElementById('latestTable');
+          table.classList.toggle('one-country', state.area !== 'all');
+          document.getElementById('latestHeading').textContent = state.area === 'all' ? 'Latest Results' : 'Latest Results in ' + areaName(state.area);
+          const body = document.getElementById('latestBody');
+          body.replaceChildren.apply(body, results.map(function (result) {
+            const [measured, country, download, upload, latency, url] = result;
+            const row = document.createElement('tr');
+            const countryCell = cell('td', undefined, 'country-column text-nowrap');
+            countryCell.append(flag(country, 20), document.createTextNode(' ' + areaName(country)));
+            function valueCell(value, unit, className) {
+              const element = cell('td', value, 'text-nowrap ' + className);
+              element.append(cell('span', ' ' + unit, 'small text-body-secondary d-sm-none'));
+              return element;
+            }
+            const link = cell('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('aria-label', 'View result on Speedtest.net (opens in new tab)');
+            const icon = cell('img');
+            icon.src = speedtestIcon;
+            icon.alt = '';
+            icon.width = icon.height = 22;
+            icon.loading = 'lazy';
+            link.append(icon);
+            const linkCell = cell('td', undefined, 'result-cell');
+            linkCell.append(link);
+            row.append(cell('td', measured, 'text-nowrap measured-cell'), countryCell, valueCell(download.toFixed(1), 'Mbps down', 'download-cell'), valueCell(upload.toFixed(1), 'Mbps up', 'upload-cell'), valueCell(latency, 'ms', 'latency-cell'), linkCell);
+            return row;
+          }));
+          if (!results.length) {
+            const row = document.createElement('tr');
+            const message = cell('td', 'No results yet.', 'text-body-secondary text-center');
+            message.colSpan = 6;
+            row.append(message);
+            body.append(row);
+          }
         }
 
         function styleValue(name) {
@@ -429,6 +450,9 @@
             context.restore();
           }
         };
+
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.font.size = 14;
 
         const colours = chartColours();
         const trendChart = new Chart(document.getElementById('trendChart'), {
@@ -460,13 +484,24 @@
                     const entry = entryFor(state.area, item.dataIndex);
                     const unit = metrics[state.metric].unit;
                     return ['Median ' + figure(entry, state.metric, 1) + ' ' + unit, 'Middle 50%: ' + figure(entry, state.metric, 0) + '–' + figure(entry, state.metric, 2) + ' ' + unit, counts(entry)];
+                  },
+                  footer: function (items) {
+                    const column = columnFor(items[0].dataIndex);
+                    return column.index === state.month ? '' : 'Click to show ' + column.label;
                   }
                 }
               }
             },
+            onHover: function (event, elements, chart) {
+              const area = chart.chartArea;
+              chart.canvas.style.cursor = event.x >= area.left && event.x <= area.right && event.y >= area.top && event.y <= area.bottom ? 'pointer' : 'default';
+            },
             onClick: function (event, elements, chart) {
               const index = Math.round(chart.scales.x.getValueForPixel(event.x));
-              if (index >= 0 && index < data.months.length) show(state.area, columnFor(index).index);
+              if (index >= 0 && index < data.months.length) {
+                state.month = columnFor(index).index;
+                render();
+              }
             }
           },
           plugins: [markerPlugin]
@@ -482,120 +517,10 @@
           series.forEach(function (values, index) { trendChart.data.datasets[index].data = values; });
           trendChart.options.scales.y.title.text = metrics[state.metric].unit;
           trendChart.update();
-          document.getElementById('trendTitle').textContent = 'Median ' + metrics[state.metric].title + ' Over Time';
-        }
-
-        function renderPanel() {
-          const entry = entryFor(state.area, state.month);
-          document.getElementById('areaName').textContent = areaName(state.area);
-          document.getElementById('clearArea').hidden = state.area === 'all';
-          let text = periodName(state.month) + ': ';
-          if (!entry) text += 'no results';
-          else if (!hasStats(entry)) text += counts(entry) + '. At least ' + data.minPeople + ' people are needed for figures.';
-          else text += counts(entry);
-          document.getElementById('areaSummary').textContent = text;
-          const nearest = hasStats(entry) ? -1 : nearestWithStats(state.area, state.month);
-          nearestButton.hidden = nearest === -1;
-          nearestButton.dataset.month = nearest;
-          nearestButton.textContent = nearest === -1 ? '' : 'Show ' + (nearest < state.month ? 'its most recent figures' : 'its first figures') + ' (' + periodName(nearest) + ')';
-          Object.keys(metrics).forEach(function (metric) {
-            document.getElementById(metric + 'Median').textContent = hasStats(entry) ? figure(entry, metric, 1) : '–';
-            document.getElementById(metric + 'Range').textContent = hasStats(entry) ? figure(entry, metric, 0) + '–' + figure(entry, metric, 2) : '–';
-          });
-        }
-
-        const matrixRows = Object.keys(lookup).filter(function (code) {
-          return code !== 'all' && columns.some(function (column) { return hasStats(entryFor(code, column.index)); });
-        }).sort(function (a, b) {
-          const people = function (code) { return columns.reduce(function (total, column) { const entry = entryFor(code, column.index); return total + (entry ? entry[2] : 0); }, 0); };
-          return people(b) - people(a) || areaName(a).localeCompare(areaName(b));
-        });
-        const fewEverywhere = Object.keys(lookup).filter(function (code) { return code !== 'all' && matrixRows.indexOf(code) === -1; }).map(areaName).sort();
-        let matrixMetric = null;
-        let matrixCells = [];
-        let matrixNames = [];
-        let matrixHeads = [];
-
-        function showFromMatrix(area, month) {
-          show(area, month);
-          revealPanel();
-        }
-
-        function buildMatrix() {
-          const metric = metrics[state.metric];
-          const head = document.getElementById('matrixHead');
-          const body = document.getElementById('matrixBody');
-          const corner = document.createElement('th');
-          corner.scope = 'col';
-          const cornerText = document.createElement('span');
-          cornerText.className = 'visually-hidden';
-          cornerText.textContent = 'Country';
-          corner.append(cornerText);
-          head.replaceChildren(corner);
-          matrixHeads = columns.map(function (column) {
-            const th = document.createElement('th');
-            th.scope = 'col';
-            th.textContent = column.label;
-            head.append(th);
-            return th;
-          });
-          body.replaceChildren();
-          matrixCells = [];
-          matrixNames = [];
-          ['all'].concat(matrixRows).forEach(function (code) {
-            const tr = document.createElement('tr');
-            const nameCell = document.createElement('th');
-            nameCell.scope = 'row';
-            const nameButton = document.createElement('button');
-            nameButton.type = 'button';
-            nameButton.className = 'btn btn-link p-0 text-decoration-none text-start';
-            nameButton.textContent = areaName(code);
-            nameButton.addEventListener('click', function () { showFromMatrix(code, state.month); });
-            nameCell.append(nameButton);
-            tr.append(nameCell);
-            matrixNames.push({ code: code, button: nameButton });
-            columns.forEach(function (column) {
-              const td = document.createElement('td');
-              const entry = entryFor(code, column.index);
-              if (entry) {
-                const cell = document.createElement('button');
-                cell.type = 'button';
-                cell.className = 'speed-cell';
-                const place = areaName(code) + ', ' + column.label + ': ';
-                if (hasStats(entry)) {
-                  const median = figure(entry, state.metric, 1);
-                  const bin = binFor(median);
-                  cell.style.background = ramp[bin];
-                  cell.style.color = bin < 2 ? '#000' : '#fff';
-                  cell.textContent = median;
-                  cell.title = 'Median ' + median + ' ' + metric.unit + '\nMiddle 50%: ' + figure(entry, state.metric, 0) + '–' + figure(entry, state.metric, 2) + ' ' + metric.unit + '\n' + counts(entry);
-                  cell.setAttribute('aria-label', place + median + ' ' + metric.unit + ' median, ' + counts(entry));
-                } else {
-                  cell.classList.add('few');
-                  cell.title = 'Too few results: ' + counts(entry);
-                  cell.setAttribute('aria-label', place + 'too few results, ' + counts(entry));
-                }
-                cell.addEventListener('click', function () { showFromMatrix(code, column.index); });
-                td.append(cell);
-                matrixCells.push({ code: code, index: column.index, cell: cell });
-              }
-              tr.append(td);
-            });
-            body.append(tr);
-          });
-          document.getElementById('matrixTitle').textContent = 'Median ' + metric.title + ' by Year';
-          document.getElementById('matrixCaption').textContent = metric.unit + (state.metric === 'latency' ? ', lower is better' : '') + '. Most people first. Hatched cells have too few results. Click a cell to see that country and year above.';
-          document.getElementById('matrixNote').textContent = fewEverywhere.length ? 'Too few results in any year: ' + fewEverywhere.join(', ') + '.' : '';
-          const scroller = head.closest('.table-responsive');
-          scroller.scrollLeft = scroller.scrollWidth;
-          matrixMetric = state.metric;
-        }
-
-        function renderMatrix() {
-          if (matrixMetric !== state.metric) buildMatrix();
-          matrixHeads.forEach(function (th, position) { th.classList.toggle('active', columns[position].index === state.month); });
-          matrixNames.forEach(function (name) { name.button.classList.toggle('fw-bold', name.code === state.area); });
-          matrixCells.forEach(function (item) { item.cell.classList.toggle('current', item.code === state.area && item.index === state.month); });
+          const title = document.getElementById('trendTitle');
+          title.textContent = 'Median ' + metrics[state.metric].title + ' Over Time';
+          if (state.metric === 'latency') title.append(cell('span', 'Lower is better', 'small fw-normal text-body-secondary ms-2'));
+          document.getElementById('legendPeriod').textContent = periodName(state.month);
         }
 
         function updateUrl() {
@@ -608,37 +533,52 @@
         }
 
         function render() {
-          tooltipCode = null;
-          document.getElementById('mapTitle').textContent = 'Median ' + metrics[state.metric].title + ' by Country, ' + periodName(state.month);
-          yearInputs.forEach(function (year) { year.input.checked = year.index === state.month; });
-          renderMap();
-          renderLegend();
-          renderPanel();
+          renderDetail();
           renderChart();
-          renderMatrix();
+          renderTable();
+          renderLatest();
           updateUrl();
         }
 
-        function select(area) {
-          state.area = area;
+        areaSelect.addEventListener('change', function () {
+          state.area = areaSelect.value;
           render();
-        }
+        });
 
-        function show(area, month) {
-          state.area = area;
-          state.month = month;
+        periodSelect.addEventListener('change', function () {
+          state.month = Number(periodSelect.value);
           render();
-        }
+        });
 
-        document.querySelectorAll('input[name="metric"]').forEach(function (input) {
-          input.addEventListener('change', function () {
-            state.metric = input.value;
+        tiles.forEach(function (tile) {
+          tile.addEventListener('click', function () {
+            state.metric = tile.dataset.metric;
+            if (metrics[state.sort]) {
+              state.sort = state.metric;
+              state.ascending = ascendingFirst[state.metric];
+            }
             render();
           });
         });
 
-        document.getElementById('clearArea').addEventListener('click', function () { select('all'); });
-        nearestButton.addEventListener('click', function () { show(state.area, Number(nearestButton.dataset.month)); });
+        sortHeads.forEach(function (head) {
+          head.querySelector('button').addEventListener('click', function () {
+            const key = head.dataset.sort;
+            if (state.sort === key) {
+              state.ascending = !state.ascending;
+            } else {
+              state.sort = key;
+              state.ascending = ascendingFirst[key];
+            }
+            if (metrics[key]) state.metric = key;
+            render();
+          });
+        });
+
+        nearestButton.addEventListener('click', function () {
+          state.month = Number(nearestButton.dataset.month);
+          render();
+        });
 
         new MutationObserver(function () {
           const next = chartColours();
