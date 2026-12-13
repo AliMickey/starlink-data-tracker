@@ -12,6 +12,8 @@ from app.functions import timezones as zones
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
+USERNAME_PATTERN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,9}')
+
 @bp.before_app_request
 def load_logged_in_user():
     user_id = session.get('user_id')
@@ -28,20 +30,20 @@ def load_logged_in_user():
 def register():
     error = None
     if request.method == 'POST':
-        email = request.form['email']
+        email = request.form['email'].strip()
         password = request.form['password']
         passwordRepeat = request.form['passwordRepeat']
         captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
-        userEmailCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE email = ? LIMIT 1)', (email,)).fetchone()[0]
+        userEmailCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE email = ? COLLATE NOCASE LIMIT 1)', (email,)).fetchone()[0]
         emailRegex = r'''(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])'''
         
         if not turnstileVerify(captcha):
             error = "Invalid captcha. Please try again"
         elif not email:
             error = "Email address is required"
-        elif not re.search(emailRegex, email):
+        elif not re.fullmatch(emailRegex, email, re.IGNORECASE):
             error = "Email address is not valid"
         elif userEmailCheck == 1:
             error = "Email address is already registered"
@@ -67,14 +69,16 @@ def register():
 def login():
     error = None
     if request.method == 'POST':
-        email = request.form['email']
+        email = request.form['email'].strip()
         password = request.form['password']
-        db = get_db()   
-        user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+        db = get_db()
         if not turnstileVerify(request.form.get('cf-turnstile-response')):
             error = "Invalid captcha. Please try again"
-        elif user is None or not check_password_hash(user['password'], password):
-            error = "Incorrect email address or password. Please try again."
+        else:
+            matches = db.execute('SELECT * FROM users WHERE email = ? COLLATE NOCASE', (email,)).fetchall()
+            user = next((match for match in sorted(matches, key=lambda match: match['email'] != email) if check_password_hash(match['password'], password)), None)
+            if user is None:
+                error = "Incorrect email address or password. Please try again."
         
         if error:
             flash(error, "warning")
@@ -105,6 +109,8 @@ def account():
                 error = "Username is taken"
             elif username and len(username) > 10:
                 error = "Username must be a maximum of 10 characters"
+            elif username and not USERNAME_PATTERN.fullmatch(username):
+                error = "Username can only use letters, numbers, dots, dashes and underscores, and must start with a letter or number"
             elif timezone not in zones.allZones():
                 error = "Invalid time zone provided"
 
@@ -141,7 +147,7 @@ def account():
                 error = "An API key name is required"
             
             if error is None:
-                apiKey = str(uuid.uuid1())
+                apiKey = str(uuid.uuid4())
                 db.execute('INSERT INTO users_api_keys (key, date_time, source, name, use_counter, user_id) VALUES (?, ?, ?, ?, ?, ?)', 
                         (apiKey, datetime.datetime.now(datetime.UTC), 'script-official', apiKeyName, 0, g.user['id']))
                 db.commit()
@@ -155,7 +161,10 @@ def account():
                     break
 
         elif request.form["btn"] == "speedtest":
-            discordId = request.form['discordId']
+            discordId = request.form['discordId'].strip() or None
+
+            if discordId and not discordId.isdigit():
+                error = "Discord ID must be a number"
 
             if error is None:
                 db.execute('UPDATE users SET discord_id = ? WHERE id = ?', (discordId, g.user['id']))
@@ -173,7 +182,7 @@ def forgotPassword():
     error = None
 
     if request.method == 'POST':
-        email = request.form['email']
+        email = request.form['email'].strip()
         captcha = request.form.get('cf-turnstile-response')
         db = get_db()
 
@@ -181,9 +190,7 @@ def forgotPassword():
             error = "Invalid captcha. Please try again"
 
         if error is None:
-            user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-            
-            if user:
+            for user in db.execute('SELECT * FROM users WHERE email = ? COLLATE NOCASE', (email,)).fetchall():
                 userID = user['id']
                 # Allow only two password reset requests per day
                 datePastDay = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=1)
@@ -194,7 +201,7 @@ def forgotPassword():
                         (str(resetKey), userID, datetime.datetime.now(datetime.UTC), False))
                     db.commit()
 
-                    sendEmail(email, "Reset password", f"Use the following link to reset your password for Starlink Data Tracker. It expires in 24 hours. https://starlinktrack.com/auth/reset-password/{resetKey}")
+                    sendEmail(user['email'], "Reset password", f"Use the following link to reset your password for Starlink Data Tracker. It expires in 24 hours. https://starlinktrack.com/auth/reset-password/{resetKey}")
             
             # Generic message to prevent brute email validity checks
             message = "If the provided email exists, you will soon receive an email with instructions. Please check your spam folder. (You can only change your password twice per day)"

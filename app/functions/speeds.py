@@ -115,7 +115,7 @@ def personalStats(userId):
     rows = get_db().execute('SELECT latency, download, upload FROM speedtests WHERE user_id = ?', (userId,)).fetchall()
     stats = {'count': len(rows)}
     for metric, scale in (('latency', 1), ('download', 1000), ('upload', 1000)):
-        values = [row[metric] / scale for row in rows]
+        values = [row[metric] / scale for row in rows if row[metric] is not None]
         if values:
             low, median, high = quantiles([(value, 1) for value in values])
             stats[metric] = {'min': round(min(values)), 'max': round(max(values)), 'median': round(median), 'low': round(low), 'high': round(high)}

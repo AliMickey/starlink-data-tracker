@@ -20,10 +20,10 @@
 
               <div class="mb-3">
                 <div class="form-floating">
-                  <input class="form-control" type="text" id="username" name="username" placeholder="Username" value="{{ userDetails['username'] or '' }}" autocomplete="off" maxlength="10" aria-describedby="usernameHelp">
+                  <input class="form-control" type="text" id="username" name="username" placeholder="Username" value="{{ userDetails['username'] or '' }}" autocomplete="off" maxlength="10" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,9}" aria-describedby="usernameHelp">
                   <label for="username">Public Username (Optional)</label>
                 </div>
-                <div class="form-text" id="usernameHelp">Gives you a public page listing your speedtests. Leave it empty to keep them private. Up to 10 characters.</div>
+                <div class="form-text" id="usernameHelp">Gives you a public page listing your speedtests. Leave it empty to keep them private. Up to 10 letters, numbers, dots, dashes or underscores.</div>
               </div>
 
               <div class="form-floating mb-3">
@@ -93,7 +93,7 @@
             <form method="POST">
               <p>Enter your Discord user ID here to link all speedtests submitted via Discord to your account. <a href="https://support.discord.com/hc/en-us/articles/206346498-Where-can-I-find-my-User-Server-Message-ID-" target="_blank" rel="noopener noreferrer">Help</a></p>
               <div class="form-floating mb-3">
-                <input class="form-control" type="text" id="discordId" name="discordId" placeholder="Discord ID" value="{{ userDetails['discord_id'] }}" autocomplete="off" inputmode="numeric">
+                <input class="form-control" type="text" id="discordId" name="discordId" placeholder="Discord ID" value="{{ userDetails['discord_id'] or '' }}" autocomplete="off" inputmode="numeric" pattern="[0-9]+">
                 <label for="discordId">Discord ID</label>
               </div>
               <button type="submit" class="btn btn-primary" name="btn" value="speedtest">Save</button>
@@ -114,7 +114,7 @@
                 <p>Are you sure you want to delete your account?</p>
                 <p>Your account details will be removed, any submitted data such as speedtest results will NOT be deleted.</p>
                 <div class="form-floating">
-                  <input class="form-control" type="text" id="deleteConfirmEmail" name="email" placeholder="name@example.com" pattern="{{ userDetails['email'] }}" autocomplete="off" required>
+                  <input class="form-control" type="text" id="deleteConfirmEmail" name="email" placeholder="name@example.com" autocomplete="off" required>
                   <label for="deleteConfirmEmail">Type Your Email Address to Confirm</label>
                 </div>
               </div>

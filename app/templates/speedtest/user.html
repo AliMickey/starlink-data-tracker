@@ -57,7 +57,7 @@
             {% for id, details in listDict.items() %}
               <tr>
                 <td class="text-nowrap measured-cell" data-order="{{ details['dateRun'] }}">{{ details['dateRun'][:16] }}</td>
-                <td class="text-nowrap country-column"><a class="text-decoration-none" href="{{ url_for('speedtest.index', country=details['country']) }}"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="20" height="20" loading="lazy" class="flag-icon"> {{ details['countryName'] }}</a></td>
+                <td class="text-nowrap country-column">{% if details['country'] %}<a class="text-decoration-none" href="{{ url_for('speedtest.index', country=details['country']) }}"><img src="https://cdn.jsdelivr.net/npm/country-flag-icons/1x1/{{ details['country'].upper() }}.svg" alt="" width="20" height="20" loading="lazy" class="flag-icon"> {{ details['countryName'] }}</a>{% else %}{{ details['countryName'] }}{% endif %}</td>
                 <td class="text-nowrap download-cell" data-order="{{ details['download'] }}">{{ details['download'] }}<span class="small text-body-secondary d-sm-none"> Mbps down</span></td>
                 <td class="text-nowrap upload-cell" data-order="{{ details['upload'] }}">{{ details['upload'] }}<span class="small text-body-secondary d-sm-none"> Mbps up</span></td>
                 <td class="text-nowrap latency-cell" data-order="{{ details['latency'] }}">{{ details['latency'] }}<span class="small text-body-secondary d-sm-none"> ms</span></td>

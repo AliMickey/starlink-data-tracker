@@ -6,6 +6,7 @@ REFRESH_SECONDS = 12 * 60 * 60
 RETRY_SECONDS = 5 * 60
 
 cache = {}
+locks = {LOCATIONS_URL: threading.Lock(), POPS_URL: threading.Lock()}
 
 
 class Ranges:
@@ -47,16 +48,32 @@ def parsePops(text):
     return {'ranges': Ranges(entries), 'airports': {code: airport for _, (code, airport) in entries}}
 
 
-def load(url, parse):
+def fetch(url, parse):
     now = time.time()
+    previous = cache.get(url)
+    try:
+        text = urllib.request.urlopen(url, timeout=10).read().decode('utf-8')
+        entry = {'data': parse(text), 'refresh': now + REFRESH_SECONDS, 'ok': True}
+    except Exception:
+        entry = {'data': previous['data'] if previous else parse(''), 'refresh': now + RETRY_SECONDS, 'ok': bool(previous and previous['ok'])}
+    cache[url] = entry
+    return entry
+
+
+def refresh(url, parse):
+    try:
+        fetch(url, parse)
+    finally:
+        locks[url].release()
+
+
+def load(url, parse):
     entry = cache.get(url)
-    if entry is None or now >= entry['refresh']:
-        try:
-            text = urllib.request.urlopen(url, timeout=10).read().decode('utf-8')
-            entry = {'data': parse(text), 'refresh': now + REFRESH_SECONDS, 'ok': True}
-        except Exception:
-            entry = {'data': entry['data'] if entry else parse(''), 'refresh': now + RETRY_SECONDS, 'ok': bool(entry and entry['ok'])}
-        cache[url] = entry
+    if entry is None:
+        with locks[url]:
+            entry = cache.get(url) or fetch(url, parse)
+    elif time.time() >= entry['refresh'] and locks[url].acquire(blocking=False):
+        threading.Thread(target=refresh, args=(url, parse), daemon=True).start()
     return entry
 
 

@@ -72,12 +72,21 @@ def searchKey(code):
     return data['alias'][index] if isAlias else normalize(data['name'][index])
 
 
+def bucketLng(lng):
+    return (lng + 180) % 360 - 180
+
+
+def lngGap(a, b):
+    gap = abs(a - b) % 360
+    return min(gap, 360 - gap)
+
+
 @lru_cache(maxsize=1)
 def grid():
     data = places()
     buckets = {}
     for index in range(len(data['name'])):
-        buckets.setdefault((math.floor(data['lat'][index]), math.floor(data['lng'][index])), array('i')).append(index)
+        buckets.setdefault((math.floor(data['lat'][index]), bucketLng(math.floor(data['lng'][index]))), array('i')).append(index)
     return buckets
 
 
@@ -159,7 +168,7 @@ def nearest(lat, lng, country=None, weighted=True):
         for index in indexes:
             if country is not None and data['country'][index] != country:
                 continue
-            score = math.hypot((data['lat'][index] - lat) * KM_PER_DEGREE, (data['lng'][index] - lng) * kmLng)
+            score = math.hypot((data['lat'][index] - lat) * KM_PER_DEGREE, lngGap(data['lng'][index], lng) * kmLng)
             if weighted:
                 score -= data['radius'][index]
             if score < bestScore:
@@ -169,7 +178,7 @@ def nearest(lat, lng, country=None, weighted=True):
         for dLat in range(-radius, radius + 1):
             for dLng in range(-radius, radius + 1):
                 if max(abs(dLat), abs(dLng)) == radius:
-                    consider(buckets.get((baseLat + dLat, baseLng + dLng), ()))
+                    consider(buckets.get((baseLat + dLat, bucketLng(baseLng + dLng)), ()))
         if best is not None and bestScore <= radius * min(KM_PER_DEGREE, kmLng) - largest:
             break
     else:
