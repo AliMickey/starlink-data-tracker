@@ -15,7 +15,7 @@
         <input class="form-control" type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
         <label for="password">Password</label>
       </div>
-      <p class="mb-1">Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+      <p class="mb-1">Don't have an account? <a href="{{ url_for('auth.register', next=nextPage) }}">Register</a></p>
       <p class="mb-3">Forgot your password? <a href="{{ url_for('auth.forgotPassword') }}">Reset it</a></p>
       {% include 'builders/turnstile.html' %}
       <button type="submit" class="btn btn-primary">Log In</button>

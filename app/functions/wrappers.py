@@ -1,5 +1,5 @@
 from flask import (
-    g, redirect, url_for
+    g, redirect, url_for, request, flash
 )
 
 import logging
@@ -21,6 +21,8 @@ def exception_handler(func):
 def login_required(view):
     @wraps(view)
     def wrapped_view(**kwargs):
-        if g.user is None: return redirect(url_for('auth.login'))
+        if g.user is None:
+            flash("Log in to continue.", "info")
+            return redirect(url_for('auth.login', next=request.full_path.rstrip('?')))
         return view(**kwargs)
     return wrapped_view

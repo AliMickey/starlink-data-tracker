@@ -16,6 +16,36 @@
       <input type="text" id="source" name="source" value="website-official" hidden>
       {% include 'builders/turnstile.html' %}
       <button type="submit" class="btn btn-primary" name="btn" value="addSpeedtest">Add Results</button>
+      <p class="form-text mb-0 mt-2" id="addStatus" role="status"></p>
     </form>
   </div>
+{% endblock %}
+
+{% block scriptsBody %}
+  <script>
+    (function () {
+      const form = document.getElementById('addSpeedTestForm');
+      const button = form.querySelector('button[type="submit"]');
+      const status = document.getElementById('addStatus');
+      const label = button.innerHTML;
+      let busy = false;
+      form.addEventListener('submit', function (event) {
+        if (busy) {
+          event.preventDefault();
+          return;
+        }
+        busy = true;
+        setTimeout(function () { button.disabled = true; });
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Adding…';
+        status.textContent = 'Checking your results with Speedtest.net. This can take a few seconds.';
+      });
+      window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        busy = false;
+        button.disabled = false;
+        button.innerHTML = label;
+        status.textContent = '';
+      });
+    })();
+  </script>
 {% endblock %}

@@ -105,7 +105,7 @@
     {% if summary %}
       <h2 class="fs-4 fw-normal mb-3">By Country</h2>
       <div class="table-responsive mb-4">
-        <table class="table table-striped table-bordered align-middle">
+        <table class="table table-striped table-bordered align-middle stack-table">
           <thead>
             <tr>
               <th>Country</th>
@@ -118,11 +118,11 @@
           <tbody>
             {% for item in summary %}
               <tr>
-                <td><a class="text-decoration-none" href="{{ url_for('prices.countryView', country=item['code'].lower(), plan=plan, period=period) }}">{{ item['name'] }}</a></td>
-                <td class="text-end">{{ item['count'] }}</td>
-                <td class="text-end">{{ item['median'] }}</td>
-                <td class="text-end">{{ item['usd'] }}</td>
-                <td class="text-end">{{ item['standard'] }}</td>
+                <td class="stack-title"><a class="text-decoration-none" href="{{ url_for('prices.countryView', country=item['code'].lower(), plan=plan, period=period) }}">{{ item['name'] }}</a></td>
+                <td class="text-end" data-label="Reports">{{ item['count'] }}</td>
+                <td class="text-end stack-end" data-unit="median">{{ item['median'] }}</td>
+                <td class="text-end" data-label="≈">{{ item['usd'] }}</td>
+                <td class="text-end" data-label="Standard">{{ item['standard'] }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -133,7 +133,7 @@
     <h2 class="fs-4 fw-normal mb-3">Reported Prices</h2>
     {% if recent %}
       <div class="table-responsive">
-        <table class="table table-striped table-bordered align-middle">
+        <table class="table table-striped table-bordered align-middle stack-table">
           <thead>
             <tr>
               <th>Bill Date</th>
@@ -147,12 +147,12 @@
           <tbody>
             {% for report in recent %}
               <tr>
-                <td class="text-nowrap">{{ report['date'] }}</td>
-                <td><a class="text-decoration-none" href="{{ url_for('prices.countryView', country=report['country'].lower(), plan=plan, period=period, cell=report['cell']) }}">Near {{ report['area'] }}</a></td>
-                {% if not view %}<td>{{ report['countryName'] }}</td>{% endif %}
-                <td class="text-end text-nowrap">{{ report['price'] }}</td>
-                {% if not view %}<td class="text-end text-nowrap">{{ report['converted'] }}</td>{% endif %}
-                <td class="text-end text-nowrap">{{ report['fee'] }}</td>
+                <td class="text-nowrap" data-label="Bill date">{{ report['date'] }}</td>
+                <td class="stack-title"><a class="text-decoration-none" href="{{ url_for('prices.countryView', country=report['country'].lower(), plan=plan, period=period, cell=report['cell']) }}">Near {{ report['area'] }}</a></td>
+                {% if not view %}<td class="stack-sub">{{ report['countryName'] }}</td>{% endif %}
+                <td class="text-end text-nowrap stack-end" data-unit="per month">{{ report['price'] }}</td>
+                {% if not view %}<td class="text-end text-nowrap" data-label="≈">{{ report['converted'] }}</td>{% endif %}
+                <td class="text-end text-nowrap" data-label="One-time fee">{{ report['fee'] }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -179,7 +179,7 @@
       const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '280px' });
       const hitLayers = ['area-fill', 'area-hit'];
       let data = null;
-      const map = siteMaps.create('priceMap', addLayers, {{ bounds|tojson }});
+      const map = siteMaps.create('priceMap', addLayers, {{ bounds|tojson }}, { cooperativeGestures: true });
       if (thresholds) siteMaps.legend(document.getElementById('priceLegend'), {{ bands['labels']|tojson }});
 
       function addLayers(palette) {
@@ -197,7 +197,7 @@
         map.addLayer({ id: 'area-line', type: 'line', source: 'areas', minzoom: 6.5, paint: { 'line-color': palette.surface, 'line-width': 1.5 } });
         map.addLayer({ id: 'area-point', type: 'circle', source: 'points', maxzoom: 6.5, paint: {
           'circle-color': fill,
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 4, 6.5, 7],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 7, 6.5, 8],
           'circle-stroke-color': palette.surface,
           'circle-stroke-width': 1.5
         } });

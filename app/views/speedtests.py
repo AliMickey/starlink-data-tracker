@@ -155,6 +155,7 @@ def add():
                 flash(error, "warning")
             else:
                 return error
+        return redirect(url_for('speedtest.add'))
 
     return render_template('speedtest/add.html')
 
@@ -201,7 +202,7 @@ def addResult(db, url, source, userId):
     if country_code is None:
         return f"Could not detect country from {server_name}."
     if int(data['latency']) <= 5 or int(data['download']) >= 600000 or int(data['download']) <= 500 or int(data['upload']) >= 150000 or int(data['upload']) <= 500:
-        return "Speedtest contains potentially inaccurate results. Please try again.\nLimits: Latency (> 5ms), Download (600Mbps - 0.5Mbps), Upload(150Mbps - 0.5Mbps)."
+        return "This result is outside the accepted range, so it wasn't added. Latency must be above 5 ms, download between 0.5 and 600 Mbps, and upload between 0.5 and 150 Mbps."
 
     db.execute('INSERT INTO speedtests (date_added, date_run, url, country, server, latency, download, upload, source, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         (datetime.datetime.now(datetime.UTC), datetime.datetime.fromtimestamp(data['date'], tz=datetime.timezone.utc), url, country_code, server_name, int(data['latency']), int(data['download']), int(data['upload']), source, userId))

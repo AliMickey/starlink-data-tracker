@@ -199,6 +199,11 @@
     display: none;
   }
 
+  .speed-table tbody th,
+  .speed-table .few-toggle td {
+    white-space: normal;
+  }
+
   .speed-table > :not(caption) > * > * {
     padding-left: 0.375rem;
     padding-right: 0.375rem;

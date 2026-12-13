@@ -12,6 +12,15 @@ from app.functions.security import turnstileVerify
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 USERNAME_PATTERN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,9}')
+NEXT_PATTERN = re.compile(r'/(?!/)[\x21-\x5b\x5d-\x7e]*')
+
+def safeNext(target):
+    return target if target and NEXT_PATTERN.fullmatch(target) else None
+
+def startSession(user):
+    session.clear()
+    session['user_id'] = user['id']
+    session['session_version'] = user['session_version']
 
 @bp.before_app_request
 def load_logged_in_user():
@@ -28,6 +37,7 @@ def load_logged_in_user():
 @bp.route('/register', methods=('GET', 'POST'))
 def register():
     error = None
+    nextPage = safeNext(request.args.get('next'))
     if request.method == 'POST':
         email = request.form['email'].strip()
         password = request.form['password']
@@ -54,19 +64,21 @@ def register():
             error = "Passwords do not match"
 
         if error is None:
-            db.execute(
-                'INSERT INTO users (email, password, role, time_zone) VALUES (?, ?, ?, ?)', (email, generate_password_hash(password), "user", "UTC"))
+            userId = db.execute(
+                'INSERT INTO users (email, password, role, time_zone) VALUES (?, ?, ?, ?)', (email, generate_password_hash(password), "user", "UTC")).lastrowid
             db.commit()
-            flash("User registered successfully", "success")
-            return redirect(url_for('auth.login'))
+            startSession(db.execute('SELECT id, session_version FROM users WHERE id = ?', (userId,)).fetchone())
+            flash("Account created. You're now logged in.", "success")
+            return redirect(nextPage or url_for('main.index'))
         else:
             flash(error, "warning")
 
-    return render_template('auth/register.html')
+    return render_template('auth/register.html', nextPage=nextPage)
 
 @bp.route('/login', methods=('GET', 'POST'))
 def login():
     error = None
+    nextPage = safeNext(request.args.get('next'))
     if request.method == 'POST':
         email = request.form['email'].strip()
         password = request.form['password']
@@ -82,12 +94,10 @@ def login():
         if error:
             flash(error, "warning")
         else:
-            session.clear()
-            session['user_id'] = user['id']
-            session['session_version'] = user['session_version']
-            return redirect(url_for('main.index'))
-           
-    return render_template('auth/login.html')
+            startSession(user)
+            return redirect(nextPage or url_for('main.index'))
+
+    return render_template('auth/login.html', nextPage=nextPage)
 
 @bp.route('/account', methods=('GET', 'POST'))
 @login_required
@@ -112,6 +122,7 @@ def account():
             if error is None:
                 db.execute('UPDATE users SET username = ? WHERE id = ?', (username, g.user['id']))
                 db.commit()
+                flash("Username saved." if username else "Username removed. You no longer have a public page.", "success")
 
         elif request.form["btn"] == "delete-user":
             if request.form.get('email', '').strip().lower() != userDetails['email'].lower():
@@ -146,14 +157,16 @@ def account():
                 db.execute('INSERT INTO users_api_keys (key, date_time, source, name, use_counter, user_id) VALUES (?, ?, ?, ?, ?, ?)', 
                         (apiKey, datetime.datetime.now(datetime.UTC), 'script-official', apiKeyName, 0, g.user['id']))
                 db.commit()
+                flash("API key added.", "success")
 
         elif request.form["btn"] == "api-key-delete":
             apiKey = request.form['apiKey']
-            for key in userApiKeys:
-                if apiKey == key['key']:
-                    db.execute('DELETE FROM users_api_keys WHERE key = ?', (apiKey,))
-                    db.commit()
-                    break
+            if any(apiKey == key['key'] for key in userApiKeys):
+                db.execute('DELETE FROM users_api_keys WHERE key = ?', (apiKey,))
+                db.commit()
+                flash("API key deleted.", "success")
+            else:
+                error = "API key not found."
 
         elif request.form["btn"] == "speedtest":
             discordId = request.form['discordId'].strip() or None
@@ -164,6 +177,7 @@ def account():
             if error is None:
                 db.execute('UPDATE users SET discord_id = ? WHERE id = ?', (discordId, g.user['id']))
                 db.commit()
+                flash("Discord ID saved." if discordId else "Discord ID removed.", "success")
 
         if error:
             flash(error, "warning")

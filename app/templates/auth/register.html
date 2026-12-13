@@ -22,7 +22,7 @@
         <input class="form-control" type="password" id="passwordRepeat" name="passwordRepeat" placeholder="Password Repeat" autocomplete="new-password" minlength="8" required>
         <label for="passwordRepeat">Repeat Password</label>
       </div>
-      <p class="mb-3">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+      <p class="mb-3">Already have an account? <a href="{{ url_for('auth.login', next=nextPage) }}">Log in</a></p>
       {% include 'builders/turnstile.html' %}
       <button type="submit" class="btn btn-primary">Register</button>
     </form>
