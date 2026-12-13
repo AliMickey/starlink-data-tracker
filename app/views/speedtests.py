@@ -137,7 +137,7 @@ def add():
 
         if error is None:
             results = [(url, addResult(db, url, source, userId)) for url in found]
-            failures = [f"{url}: {problem}" for url, problem in results if problem]
+            failures = [f"Link {number}: {problem}" for number, (url, problem) in enumerate(results, 1) if problem]
             added = len(results) - len(failures)
             if len(results) == 1 and failures:
                 error = results[0][1]

@@ -19,6 +19,10 @@ th small {
   font-variant-numeric: tabular-nums;
 }
 
+.toast-message {
+  white-space: pre-line;
+}
+
 @media (max-width: 575.98px) {
   div.dt-container:has(.result-table) > .row > [class*="col"] {
     padding-left: 0;

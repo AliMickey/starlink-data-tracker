@@ -66,7 +66,7 @@
                             <div class="d-flex">
                                 <div class="toast-body d-flex gap-2">
                                     <i class="bi {{ {'success': 'bi-check-circle-fill text-success', 'warning': 'bi-exclamation-triangle-fill text-warning', 'danger': 'bi-x-circle-fill text-danger'}.get(category, 'bi-info-circle-fill text-primary') }}" aria-hidden="true"></i>
-                                    <div>{{ message }}</div>
+                                    <div class="toast-message">{{ message }}</div>
                                 </div>
                                 <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
                             </div>

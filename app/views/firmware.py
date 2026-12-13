@@ -10,7 +10,7 @@ from app.functions.security import turnstileVerify
 
 bp = Blueprint('firmware', __name__, url_prefix='/firmware')
 
-REDDIT_THREAD = re.compile(r'https://(?:www\.)?reddit\.com/r/starlink(?:/\S*)?', re.IGNORECASE)
+REDDIT_THREAD = re.compile(r'https://(?:www\.)?reddit\.com/r/starlink/(?:comments|s)/[a-z0-9]+(?:/[\w-]+)*/?(?:\?[\w=&-]*)?', re.IGNORECASE | re.ASCII)
 
 
 def validRedditThread(url):
@@ -34,7 +34,7 @@ def list(listType):
             if not turnstileVerify(request.form.get('cf-turnstile-response')):
                 flash("Invalid captcha. Please try again", "warning")
             elif not validRedditThread(redditThread):
-                flash("Reddit link must be valid. (Only from r/Starlink)", "warning")
+                flash("Reddit link must point to a post on r/Starlink", "warning")
             elif db.execute("UPDATE firmware SET reddit_thread = ? WHERE id = ? AND coalesce(reddit_thread, '') = ''", (redditThread, versionID)).rowcount:
                 db.commit()
                 flash("Reddit Thread updated successfully", "success")
@@ -62,7 +62,7 @@ def listAdmin(listType):
                 redditThread = request.form['redditThread']
 
                 try:
-                    datetime.datetime.strptime(dateTimeAdded, "%Y-%m-%d %H:%M:%S")
+                    dateTimeAdded = datetime.datetime.strptime(dateTimeAdded, "%Y-%m-%d %H:%M:%S").strftime("%Y-%m-%d %H:%M:%S")
                 except ValueError:
                     flash("Date must be in the format YYYY-MM-DD HH:MM:SS", "warning")
                     return redirect(url_for('firmware.listAdmin', listType=listType))
@@ -116,7 +116,7 @@ def add():
                 error = "Version format is not correct, refer to existing entries for the correct format"
             
             elif redditThread and not validRedditThread(redditThread):
-                error = "Reddit link must be valid. (Only from r/Starlink)"
+                error = "Reddit link must point to a post on r/Starlink"
         else:
             error = "Invalid list type"
 

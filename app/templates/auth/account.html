@@ -26,18 +26,6 @@
                 <div class="form-text" id="usernameHelp">Gives you a public page listing your speedtests. Leave it empty to keep them private. Up to 10 letters, numbers, dots, dashes or underscores.</div>
               </div>
 
-              <div class="form-floating mb-3">
-                <select class="form-select" id="timezone" name="timezone">
-                  {% if currentTimezone not in timezones %}
-                    <option value="{{ currentTimezone }}" selected>{{ currentTimezone }}</option>
-                  {% endif %}
-                  {% for timezone in timezones %}
-                    <option value="{{ timezone }}" {% if timezone == currentTimezone %}selected{% endif %}>{{ timezone }}</option>
-                  {% endfor %}
-                </select>
-                <label for="timezone">Time Zone</label>
-              </div>
-
               <div class="d-flex justify-content-between">
                 <button type="submit" class="btn btn-primary" name="btn" value="user">Save</button>
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteUserModal">Delete Account</button>

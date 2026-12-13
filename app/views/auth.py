@@ -8,7 +8,6 @@ from app.functions.wrappers import exception_handler, login_required
 from app.functions.db import get_db
 from app.functions.notifications import sendEmail
 from app.functions.security import turnstileVerify
-from app.functions import timezones as zones
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -95,14 +94,12 @@ def login():
 def account():
     error = None
     db = get_db()
-    userDetails = db.execute('SELECT id, email, username, time_zone, discord_id FROM users WHERE id = ?', (g.user['id'],)).fetchone()
+    userDetails = db.execute('SELECT id, email, username, discord_id FROM users WHERE id = ?', (g.user['id'],)).fetchone()
     userApiKeys = db.execute('SELECT key, name, use_counter FROM users_api_keys WHERE user_id = ?', (g.user['id'],)).fetchall()
-    timezones = zones.commonZones()
 
     if request.method == 'POST':
         if request.form["btn"] == "user":
             username = request.form.get('username', '').strip() or None
-            timezone = request.form.get('timezone') or 'UTC'
             userUsernameCheck = db.execute('SELECT EXISTS (SELECT 1 FROM users WHERE username = ? AND id != ? LIMIT 1)', (username, g.user['id'])).fetchone()[0]
 
             if username and userUsernameCheck == 1:
@@ -111,11 +108,9 @@ def account():
                 error = "Username must be a maximum of 10 characters"
             elif username and not USERNAME_PATTERN.fullmatch(username):
                 error = "Username can only use letters, numbers, dots, dashes and underscores, and must start with a letter or number"
-            elif timezone not in zones.allZones():
-                error = "Invalid time zone provided"
 
             if error is None:
-                db.execute('UPDATE users SET username = ?, time_zone = ? WHERE id = ?', (username, timezone, g.user['id']))
+                db.execute('UPDATE users SET username = ? WHERE id = ?', (username, g.user['id']))
                 db.commit()
 
         elif request.form["btn"] == "delete-user":
@@ -163,7 +158,7 @@ def account():
         elif request.form["btn"] == "speedtest":
             discordId = request.form['discordId'].strip() or None
 
-            if discordId and not discordId.isdigit():
+            if discordId and not (discordId.isascii() and discordId.isdigit()):
                 error = "Discord ID must be a number"
 
             if error is None:
@@ -174,8 +169,7 @@ def account():
             flash(error, "warning")
         return redirect(url_for('auth.account'))
 
-    currentTimezone = userDetails['time_zone'] if userDetails['time_zone'] in zones.allZones() else 'UTC'
-    return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys, timezones=timezones, currentTimezone=currentTimezone)
+    return render_template('auth/account.html', userDetails=userDetails, userApiKeys=userApiKeys)
 
 @bp.route('/forgot-password', methods=('GET', 'POST'))
 def forgotPassword():
